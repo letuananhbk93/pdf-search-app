@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_service.dart';  // Import Dio service
+import 'color_shared.dart';
 import 'color_upload_screen.dart';
-import 'edit_color_screen.dart';
 import 'all_colors_history_screen.dart';
 
 class ColorsScreen extends ConsumerStatefulWidget {
@@ -13,6 +13,9 @@ class ColorsScreen extends ConsumerStatefulWidget {
 }
 
 class _ColorsScreenState extends ConsumerState<ColorsScreen> {
+  // Matches PO numbers like "PO12-25" (number, then year); compiled once
+  static final RegExp _poPattern = RegExp(r'^PO(\d+)-(\d+)$', caseSensitive: false);
+
   // Same order as the tabs below
   static const List<String> _tableNames = [
     'lacquer_fin',
@@ -27,10 +30,15 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
   ];
 
   final ApiService _apiService = ApiService();
-  bool _sortAscending = true; // Track sort order
+  bool _sortAscending = false; // Default: highest No. first (descending)
   int _sortColumnIndex = 0; // Track which column is being sorted (0 = No., 5 = PO)
   // One request per table, reused on every rebuild (sorting etc.) instead of refetching
   final Map<String, Future<List<dynamic>>> _tableFutures = {};
+  // Rows shown per tab: 50 at a time, more as the user scrolls to the end
+  static const int _pageSize = 50;
+  final Map<String, int> _visibleRowCounts = {};
+  final Map<String, int> _tableRowTotals = {};
+  final Map<String, ScrollController> _tableScrollControllers = {};
   String? _lastUpdateDate; // Track last update date
 
   @override
@@ -43,6 +51,42 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
   // Start (or restart) the request for one table
   void _loadTable(String tableName) {
     _tableFutures[tableName] = _apiService.fetchColorTable(tableName);
+  }
+
+  // Scroll controller per tab, so each tab remembers its own scroll position
+  ScrollController _scrollControllerFor(String tableName) {
+    return _tableScrollControllers.putIfAbsent(tableName, () {
+      final controller = ScrollController();
+      controller.addListener(() => _onTableScroll(tableName));
+      return controller;
+    });
+  }
+
+  // Add the next page when the user is near the bottom of the tab
+  void _onTableScroll(String tableName) {
+    final controller = _tableScrollControllers[tableName];
+    if (controller == null || !controller.hasClients) return;
+    final visible = _visibleRowCounts[tableName] ?? _pageSize;
+    final total = _tableRowTotals[tableName] ?? 0;
+    if (controller.position.extentAfter < 200 && visible < total) {
+      setState(() => _visibleRowCounts[tableName] = visible + _pageSize);
+    }
+  }
+
+  // Back to the first page (and the top) whenever the sort changes
+  void _resetPaging() {
+    _visibleRowCounts.clear();
+    for (final controller in _tableScrollControllers.values) {
+      if (controller.hasClients) controller.jumpTo(0);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _tableScrollControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
   }
 
   void _loadAllTables() {
@@ -66,30 +110,6 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
         _lastUpdateDate = 'Unknown';
       });
     }
-  }
-
-  // Convert sup_inchart acronyms to full names
-  String _convertSupInchart(String? value) {
-    if (value == null || value.isEmpty) return 'N/A';
-    
-    // Map of acronyms to full names
-    const Map<String, String> acronymMap = {
-      'TH': 'THIEN HONG',
-      'TV': 'TAM VIET',
-      'DT': 'DINH THIEU',
-      'MH': 'MAIHOME',
-    };
-    
-    // Split by comma and space, trim each part
-    List<String> parts = value.split(',').map((e) => e.trim()).toList();
-    
-    // Convert each acronym to full name
-    List<String> fullNames = parts.map((acronym) {
-      return acronymMap[acronym.toUpperCase()] ?? acronym;
-    }).toList();
-    
-    // Join with comma and space
-    return fullNames.join(', ');
   }
 
   @override
@@ -365,9 +385,8 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
             }
             
             // Parse PO pattern "POx-yy"
-            final poPattern = RegExp(r'^PO(\d+)-(\d+)$', caseSensitive: false);
-            final aMatch = poPattern.firstMatch(aPoValue);
-            final bMatch = poPattern.firstMatch(bPoValue);
+            final aMatch = _poPattern.firstMatch(aPoValue);
+            final bMatch = _poPattern.firstMatch(bPoValue);
             
             int result = 0;
             
@@ -393,8 +412,13 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
           });
         }
         
+        // Only build the first page of rows; more are added as the user scrolls down
+        _tableRowTotals[tableName] = indexedData.length;
+        final visibleEntries = indexedData.take(_visibleRowCounts[tableName] ?? _pageSize).toList();
+
         return SingleChildScrollView(
           scrollDirection: Axis.vertical,
+          controller: _scrollControllerFor(tableName),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
@@ -412,6 +436,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                     setState(() {
                       _sortColumnIndex = 0; // No. column index
                       _sortAscending = ascending;
+                      _resetPaging();
                     });
                   },
                 ),
@@ -442,6 +467,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                     setState(() {
                       _sortColumnIndex = 5; // PO column index
                       _sortAscending = ascending;
+                      _resetPaging();
                     });
                   },
                 ),
@@ -458,7 +484,9 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                   ),
                 ),
               ],
-              rows: indexedData.map((entry) {
+              rows: visibleEntries.asMap().entries.map((rowEntry) {
+                // Zebra striping: every other row on screen gets a light grey background
+                final entry = rowEntry.value;
                 final no = entry.key;
                 final item = entry.value;
                 
@@ -491,7 +519,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                 // For custom_color use 'supplier', for others use sup_inchart
                 String supplierValue = isSupplierTable ? _getSupplierName(tableName) : 
                                       isCustomColor ? (item['supplier'] ?? '') : 
-                                      _convertSupInchart(item['sup_inchart']);
+                                      convertSupInchart(item['sup_inchart']);
                 
                 // Extract PO value for tables that have it
                 String poValue = (isCustomColor || isSupplierTable) ? (item['po']?.toString() ?? '') : '';
@@ -499,8 +527,9 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                 String notes = item['notes']?.toString() ?? '';
                 
                 return DataRow(
+                  color: rowEntry.key.isOdd ? WidgetStateProperty.all(Colors.grey.shade200) : null,
                   cells: [
-                    DataCell(Text(no.toString()), onTap: () => _showDetailDialog(context, item)),
+                    DataCell(Text(no.toString()), onTap: () => showColorDetailDialog(context, item)),
                     DataCell(
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 150),
@@ -509,10 +538,10 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                           softWrap: true,
                         ),
                       ),
-                      onTap: () => _showDetailDialog(context, item),
+                      onTap: () => showColorDetailDialog(context, item),
                     ),
-                    DataCell(Text(statusValue), onTap: () => _showDetailDialog(context, item)),
-                    DataCell(Text(supplierValue), onTap: () => _showDetailDialog(context, item)),
+                    DataCell(Text(statusValue), onTap: () => showColorDetailDialog(context, item)),
+                    DataCell(Text(supplierValue), onTap: () => showColorDetailDialog(context, item)),
                     DataCell(
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 120),
@@ -521,7 +550,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                           softWrap: true,
                         ),
                       ),
-                      onTap: () => _showDetailDialog(context, item),
+                      onTap: () => showColorDetailDialog(context, item),
                     ),
                     DataCell(
                       ConstrainedBox(
@@ -532,7 +561,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      onTap: () => _showDetailDialog(context, item),
+                      onTap: () => showColorDetailDialog(context, item),
                     ),
                     DataCell(
                       IconButton(
@@ -548,105 +577,6 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
           ),
         );
       },
-    );
-  }
-
-  void _showDetailDialog(BuildContext context, Map<String, dynamic> item) {
-    // Handle different field names for Effect Statistics table
-    String displayName = item['name'] ?? 
-                        item['color_name'] ?? 
-                        item['swatch_name'] ?? 
-                        'Details';
-    
-    // Determine which database/table this item is from based on available fields
-    bool isCustomColor = item['ref_color'] != null || 
-                        item['code_items'] != null || 
-                        item['date_signed_off'] != null ||
-                        item['pro'] != null ||
-                        item['po'] != null;
-    
-    // Check if this is a supplier table entry (has order_no field)
-    bool isSupplierTable = item['order_no'] != null;
-    
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: SelectableText(displayName),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildDetailRow('ID', item['id']),
-              
-              // Supplier tables specific fields (thien_hong, tam_viet, dinh_thieu, mai_home)
-              if (isSupplierTable) ...[
-                _buildDetailRow('Name', item['name']),
-                _buildDetailRow('Ref Color', item['ref_color']),
-                _buildDetailRow('ORDER NO.', item['order_no']),
-                _buildDetailRow('Date Signed Off', item['date_signed_off']),
-                _buildDetailRow('Status', item['status']),
-                _buildDetailRow('Pro', item['pro']),
-                _buildDetailRow('PO', item['po']),
-                _buildDetailRow('Product Name', item['product_name']),
-                _buildDetailRow('Notes', item['notes']),
-              ] else if (isCustomColor) ...[
-                _buildDetailRow('Name', item['name']),
-                _buildDetailRow('Ref Color', item['ref_color']),
-                _buildDetailRow('Code Items', item['code_items']),
-                _buildDetailRow('Date Signed Off', item['date_signed_off']),
-                _buildDetailRow('Status', item['status']),
-                _buildDetailRow('PRO', item['pro']),
-                _buildDetailRow('PO', item['po']),
-                _buildDetailRow('Product Name', item['product_name']),
-                _buildDetailRow('Supplier', item['supplier']),
-                _buildDetailRow('Notes', item['notes']),
-              ] else ...[
-                // Other tables (Lacquer, Metal, Wood, Effect)
-                _buildDetailRow('Collection', item['collection']),
-                _buildDetailRow('Ref Tone Code', item['ref_tone_code']),
-                _buildDetailRow('Name', item['name']),
-                _buildDetailRow('Color Name', item['color_name']),
-                _buildDetailRow('Swatch Name', item['swatch_name']),
-                _buildDetailRow('Status', item['status']),
-                _buildDetailRow('Process', item['process']),
-                _buildDetailRow('Qty', item['qty']),
-                _buildDetailRow('Approved Day', item['approved_day']),
-                _buildDetailRow('Sup-inchart', _convertSupInchart(item['sup_inchart'])),
-                _buildDetailRow('Notes', item['notes']),
-              ],
-              
-              _buildDetailRow('Database', item['database']),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, dynamic value) {
-    if (value == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              '$label:',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-          Expanded(child: SelectableText(value.toString())),
-        ],
-      ),
     );
   }
 
@@ -668,18 +598,8 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
 
   // Navigate to edit screen
   void _navigateToEditScreen(BuildContext context, Map<String, dynamic> colorItem, String tableName) async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => EditColorScreen(
-          colorItem: colorItem,
-          tableName: tableName,
-        ),
-      ),
-    );
-    
     // If changes were made, reload that table
-    if (result == true) {
+    if (await openColorEditScreen(context, colorItem, tableName)) {
       setState(() => _loadTable(tableName));
     }
   }
@@ -692,18 +612,12 @@ class ColorSearchDelegate extends SearchDelegate {
   final ApiService _apiService = ApiService();
   // Called with the table name after an item is edited from the results
   final void Function(String tableName)? onChanged;
-  // Results per query, so suggestions and results share one request and typing back shows cached results
+  // Results per query, so showing the same search again does not send another request
   final Map<String, Future<List<dynamic>>> _searchCache = {};
 
-  // Wait briefly after typing so only a pause in typing sends a request
+  // Runs only when the user submits (Enter), so one search sends one request
   Future<List<dynamic>> _searchFor(String searchText) {
     return _searchCache.putIfAbsent(searchText, () async {
-      await Future.delayed(const Duration(milliseconds: 400));
-      if (searchText != query) {
-        // User kept typing, this request is no longer needed
-        _searchCache.remove(searchText);
-        return <dynamic>[];
-      }
       try {
         return await _apiService.searchColors(searchText);
       } catch (e) {
@@ -711,30 +625,6 @@ class ColorSearchDelegate extends SearchDelegate {
         rethrow;
       }
     });
-  }
-
-  // Convert sup_inchart acronyms to full names
-  String _convertSupInchart(String? value) {
-    if (value == null || value.isEmpty) return 'N/A';
-    
-    // Map of acronyms to full names
-    const Map<String, String> acronymMap = {
-      'TH': 'THIEN HONG',
-      'TV': 'TAM VIET',
-      'DT': 'DINH THIEU',
-      'MH': 'MAIHOME',
-    };
-    
-    // Split by comma and space, trim each part
-    List<String> parts = value.split(',').map((e) => e.trim()).toList();
-    
-    // Convert each acronym to full name
-    List<String> fullNames = parts.map((acronym) {
-      return acronymMap[acronym.toUpperCase()] ?? acronym;
-    }).toList();
-    
-    // Join with comma and space
-    return fullNames.join(', ');
   }
 
   @override
@@ -851,7 +741,7 @@ class ColorSearchDelegate extends SearchDelegate {
                             : (isCustomColor ? (item['pro'] ?? '') : (item['status'] ?? '')).toString();
                         String supplierValue = isLogoColor
                             ? 'LOGO / LAMP'
-                            : (isCustomColor ? (item['supplier'] ?? '') : _convertSupInchart(item['sup_inchart'])).toString();
+                            : (isCustomColor ? (item['supplier'] ?? '') : convertSupInchart(item['sup_inchart'])).toString();
                         String notes = isLogoColor ? '' : (item['notes']?.toString() ?? '');
 
                         // Determine the table name for edit navigation
@@ -859,7 +749,7 @@ class ColorSearchDelegate extends SearchDelegate {
                         
                         return DataRow(
                           cells: [
-                            DataCell(Text(index.toString()), onTap: () => _showDetailDialog(context, item)),
+                            DataCell(Text(index.toString()), onTap: () => showColorDetailDialog(context, item)),
                             DataCell(
                               ConstrainedBox(
                                 constraints: const BoxConstraints(maxWidth: 150),
@@ -868,10 +758,10 @@ class ColorSearchDelegate extends SearchDelegate {
                                   softWrap: true,
                                 ),
                               ),
-                              onTap: () => _showDetailDialog(context, item),
+                              onTap: () => showColorDetailDialog(context, item),
                             ),
-                            DataCell(Text(statusValue), onTap: () => _showDetailDialog(context, item)),
-                            DataCell(Text(supplierValue), onTap: () => _showDetailDialog(context, item)),
+                            DataCell(Text(statusValue), onTap: () => showColorDetailDialog(context, item)),
+                            DataCell(Text(supplierValue), onTap: () => showColorDetailDialog(context, item)),
                             DataCell(
                               ConstrainedBox(
                                 constraints: const BoxConstraints(maxWidth: 300),
@@ -881,7 +771,7 @@ class ColorSearchDelegate extends SearchDelegate {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              onTap: () => _showDetailDialog(context, item),
+                              onTap: () => showColorDetailDialog(context, item),
                             ),
                             DataCell(
                               IconButton(
@@ -913,143 +803,19 @@ class ColorSearchDelegate extends SearchDelegate {
 
   @override
   Widget buildSuggestions(BuildContext context) {
-    return buildResults(context);
-  }
-
-  void _showDetailDialog(BuildContext context, Map<String, dynamic> item) {
-    // Determine which database/table this item is from
-    String? database = item['database'] ?? item['table_name'];
-    bool isLogoColor = database == 'logo_color';
-    bool isCustomColor = database?.toLowerCase().contains('custom') ?? false;
-
-    // Logo records: main_color -> logo_color shape (no status/supplier/product_name)
-    if (isLogoColor) {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: SelectableText((item['main_color'] ?? item['name'] ?? 'Details').toString()),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildDetailRow('STT', item['stt']),
-                _buildDetailRow('Main Color (TLC COLOR)', item['main_color'] ?? item['name']),
-                _buildDetailRow('Logo Color (LOGO COLOR)', item['logo_color']),
-                _buildDetailRow('Database', database),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      );
-      return;
+    // While typing, no request is sent; the user presses Enter to search
+    if (query.isEmpty) {
+      return buildResults(context);
     }
-
-    // Check if this is a supplier table entry (has order_no field)
-    bool isSupplierTable = item['order_no'] != null;
-    
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: SelectableText(item['name'] ?? item['color_name'] ?? 'Details'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildDetailRow('ID', item['id']),
-              
-              // Supplier tables specific fields (thien_hong, tam_viet, dinh_thieu, mai_home)
-              if (isSupplierTable) ...[
-                _buildDetailRow('Name', item['name']),
-                _buildDetailRow('Ref Color', item['ref_color']),
-                _buildDetailRow('ORDER NO.', item['order_no']),
-                _buildDetailRow('Date Signed Off', item['date_signed_off']),
-                _buildDetailRow('Status', item['status']),
-                _buildDetailRow('Pro', item['pro']),
-                _buildDetailRow('PO', item['po']),
-                _buildDetailRow('Product Name', item['product_name']),
-                _buildDetailRow('Notes', item['notes']),
-              ] else if (isCustomColor) ...[
-                _buildDetailRow('Name', item['name']),
-                _buildDetailRow('Ref Color', item['ref_color']),
-                _buildDetailRow('Code Items', item['code_items']),
-                _buildDetailRow('Date Signed Off', item['date_signed_off']),
-                _buildDetailRow('Status', item['status']),
-                _buildDetailRow('PRO', item['pro']),
-                _buildDetailRow('PO', item['po']),
-                _buildDetailRow('Product Name', item['product_name']),
-                _buildDetailRow('Supplier', item['supplier']),
-                _buildDetailRow('Notes', item['notes']),
-              ] else ...[
-                // Other tables (Lacquer, Metal, Wood, Effect)
-                _buildDetailRow('Collection', item['collection']),
-                _buildDetailRow('Ref Tone Code', item['ref_tone_code']),
-                _buildDetailRow('Name', item['name']),
-                _buildDetailRow('Color Name', item['color_name']),
-                _buildDetailRow('Swatch Name', item['swatch_name']),
-                _buildDetailRow('Status', item['status']),
-                _buildDetailRow('Process', item['process']),
-                _buildDetailRow('Qty', item['qty']),
-                _buildDetailRow('Approved Day', item['approved_day']),
-                _buildDetailRow('Sup-inchart', _convertSupInchart(item['sup_inchart'])),
-                _buildDetailRow('Notes', item['notes']),
-              ],
-              
-              _buildDetailRow('Database', database),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, dynamic value) {
-    if (value == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              '$label:',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-          Expanded(child: SelectableText(value.toString())),
-        ],
-      ),
+    return const Center(
+      child: Text('Press Enter to search'),
     );
   }
 
   // Navigate to edit screen (for search delegate)
   void _navigateToEditScreen(BuildContext context, Map<String, dynamic> colorItem, String tableName) async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => EditColorScreen(
-          colorItem: colorItem,
-          tableName: tableName,
-        ),
-      ),
-    );
-    
     // If changes were made, let the main screen reload this table
-    if (result == true) {
+    if (await openColorEditScreen(context, colorItem, tableName)) {
       onChanged?.call(tableName);
     }
   }
