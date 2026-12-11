@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/timeline_service.dart';
 import '../widgets/timeline_widgets.dart';
 
@@ -206,6 +207,19 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
     );
   }
 
+  /// Opens the PO's Drive file in a new tab. url_launcher on web adds noopener and noreferrer, so the site stays open here.
+  Future<void> _openDriveSheet(String url) async {
+    final opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+      webOnlyWindowName: '_blank',
+    );
+    if (!mounted || opened) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open the Google Drive file')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -216,6 +230,8 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
         onRetry: _retry,
         builder: (context, data) {
           final suppliers = List<Map<String, dynamic>>.from(data['suppliers'] as List);
+          // Empty when the PO has no stored Drive link (e.g. it was added only by manual upload)
+          final driveLink = (data['drive_link'] as String?) ?? '';
           if (suppliers.isEmpty) {
             return const Center(child: Text('No suppliers in this PO', style: TextStyle(color: Colors.grey)));
           }
@@ -225,10 +241,27 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
                 alignment: Alignment.centerRight,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: kTimelineBordeaux, foregroundColor: Colors.white),
-                    onPressed: () => _showPoDashboard(context, suppliers),
-                    child: const Text('OVERVIEW'),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: kTimelineBordeaux, foregroundColor: Colors.white),
+                        onPressed: () => _showPoDashboard(context, suppliers),
+                        child: const Text('OVERVIEW'),
+                      ),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: driveLink.isEmpty ? 'No Google Drive file for this PO' : 'Open in Google Drive',
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.green.shade700,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: driveLink.isEmpty ? null : () => _openDriveSheet(driveLink),
+                          child: const Text('GG SHEET'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
