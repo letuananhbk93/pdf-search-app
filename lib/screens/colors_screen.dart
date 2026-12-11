@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';  // Import Dio service
 import 'color_shared.dart';
 import 'color_upload_screen.dart';
@@ -40,12 +41,29 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
   final Map<String, int> _tableRowTotals = {};
   final Map<String, ScrollController> _tableScrollControllers = {};
   String? _lastUpdateDate; // Track last update date
+  Map<String, dynamic>? _asanaTasks; // ASANA task per custom color row id, null while loading
+  String? _asanaError;
 
   @override
   void initState() {
     super.initState();
     _loadAllTables();
     _fetchLastUpdateDate();
+    _loadAsanaTasks();
+  }
+
+  Future<void> _loadAsanaTasks() async {
+    try {
+      final tasks = await _apiService.fetchCustomColorAsanaTasks();
+      if (!mounted) return;
+      setState(() {
+        _asanaTasks = tasks;
+        _asanaError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _asanaError = e.toString());
+    }
   }
 
   // Start (or restart) the request for one table
@@ -479,6 +497,12 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                 ),
                 const DataColumn(
                   label: Text(
+                    'ASANA Task',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const DataColumn(
+                  label: Text(
                     'Actions',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
@@ -563,6 +587,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                       ),
                       onTap: () => showColorDetailDialog(context, item),
                     ),
+                    DataCell(_buildAsanaCell(item)),
                     DataCell(
                       IconButton(
                         icon: const Icon(Icons.edit, color: Colors.blue),
@@ -578,6 +603,42 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
         );
       },
     );
+  }
+
+  Widget _buildAsanaCell(Map<String, dynamic> item) {
+    if (_asanaError != null) {
+      return const Text('Unavailable', style: TextStyle(color: Colors.grey));
+    }
+    if (_asanaTasks == null) {
+      return const Text('...', style: TextStyle(color: Colors.grey));
+    }
+    final task = _asanaTasks!['${item['id']}'] as Map<String, dynamic>?;
+    if (task == null) {
+      return const Text('-', style: TextStyle(color: Colors.grey));
+    }
+    final link = task['task_link'] as String?;
+    if (task['status'] == 'found_incomplete' && link != null) {
+      return InkWell(
+        onTap: () => _openAsanaLink(link),
+        child: Text(
+          task['task_name'] as String? ?? 'Open ASANA task',
+          style: const TextStyle(color: Colors.blue, decoration: TextDecoration.underline),
+        ),
+      );
+    }
+    if (task['status'] == 'all_complete') {
+      return const Text('Completed', style: TextStyle(color: Colors.grey));
+    }
+    return const Text('Not found', style: TextStyle(color: Colors.red));
+  }
+
+  Future<void> _openAsanaLink(String url) async {
+    final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the ASANA link')),
+      );
+    }
   }
 
   // Get supplier name from table name
@@ -601,6 +662,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
     // If changes were made, reload that table
     if (await openColorEditScreen(context, colorItem, tableName)) {
       setState(() => _loadTable(tableName));
+      if (tableName == 'custom_color') _loadAsanaTasks();
     }
   }
 }

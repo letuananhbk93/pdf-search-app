@@ -96,6 +96,16 @@ class ApiService {
     }
   }
 
+  // ASANA task per on-going custom color row, keyed by row id
+  Future<Map<String, dynamic>> fetchCustomColorAsanaTasks() async {
+    try {
+      final response = await _dio.get('colors/custom_color/asana-tasks');
+      return Map<String, dynamic>.from(response.data['tasks'] as Map);
+    } on DioException catch (e) {
+      throw Exception('Network error: ${e.message}');
+    }
+  }
+
   // Search across all color databases
   Future<List<dynamic>> searchColors(String query) async {
     try {

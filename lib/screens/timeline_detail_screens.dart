@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/timeline_service.dart';
 import '../widgets/timeline_widgets.dart';
+import 'asana_color_screens.dart';
 
 /// Shows the breadcrumb, the "Last updated" line and the screen content for one loaded response.
 class TimelineBody extends StatelessWidget {
@@ -89,33 +90,61 @@ class _TimelinePoScreenState extends State<TimelinePoScreen> {
           if (pos.isEmpty) {
             return Center(child: Text('No POs for ${widget.year}', style: const TextStyle(color: Colors.grey)));
           }
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 260,
-              mainAxisExtent: 150,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemCount: pos.length,
-            itemBuilder: (context, index) {
-              final po = pos[index];
-              final poLabel = 'PO${po['po_no']}';
-              return TimelineProgressCard(
-                title: poLabel,
-                pct: (po['pct'] as num).toDouble(),
-                subtitle: 'Finished: ${(po['finished_qty'] as num).round()}/${(po['qty'] as num).round()} pcs',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => TimelineSupplierScreen(
-                      poKey: po['po_key'] as String,
-                      path: [...widget.path, poLabel],
+          return Column(
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.amber.shade700,
+                      foregroundColor: Colors.white,
                     ),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => YearIncompleteColorsScreen(
+                          year: widget.year,
+                          path: [...widget.path, 'CUSTOM COLOR'],
+                        ),
+                      ),
+                    ),
+                    child: const Text('CUSTOM COLOR'),
                   ),
                 ),
-              );
-            },
+              ),
+              Expanded(
+                child: GridView.builder(
+                  padding: const EdgeInsets.all(16),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 260,
+                    mainAxisExtent: 150,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: pos.length,
+                  itemBuilder: (context, index) {
+                    final po = pos[index];
+                    final poLabel = 'PO${po['po_no']}';
+                    return TimelineProgressCard(
+                      title: poLabel,
+                      pct: (po['pct'] as num).toDouble(),
+                      subtitle: 'Finished: ${(po['finished_qty'] as num).round()}/${(po['qty'] as num).round()} pcs',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TimelineSupplierScreen(
+                            poKey: po['po_key'] as String,
+                            path: [...widget.path, poLabel],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -245,7 +274,27 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: kTimelineBordeaux, foregroundColor: Colors.white),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.amber.shade700,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PoIncompleteColorsScreen(
+                              poKey: widget.poKey,
+                              path: [...widget.path, 'CUSTOM COLOR'],
+                            ),
+                          ),
+                        ),
+                        child: const Text('CUSTOM COLOR'),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: kTimelineBordeaux,
+                          foregroundColor: Colors.white,
+                        ),
                         onPressed: () => _showPoDashboard(context, suppliers),
                         child: const Text('OVERVIEW'),
                       ),

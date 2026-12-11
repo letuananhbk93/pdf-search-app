@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
+import '../models/asana_models.dart';
 
 class TimelineException implements Exception {
   TimelineException(this.message);
@@ -77,6 +78,36 @@ class TimelineService {
     }
     throw TimelineException('The upload is still running on the server. Check the PO list in a few minutes.');
   }
+
+  /// Fetch incomplete colors (TBC) for a year with ASANA task links.
+  Future<List<IncompleteColor>> fetchIncompleteColorsByYear(int year) => _guard(() async {
+        final response = await _dio.get('timeline/asana/colors', queryParameters: {'year': year});
+        final data = Map<String, dynamic>.from(response.data as Map);
+        final colorsList = data['incomplete_colors'] as List? ?? [];
+        return colorsList
+            .map((c) => IncompleteColor.fromJson(Map<String, dynamic>.from(c as Map)))
+            .toList();
+      });
+
+  /// Fetch incomplete colors (TBC) for a PO with ASANA task links.
+  Future<List<IncompleteColor>> fetchIncompleteColorsByPo(String poKey) => _guard(() async {
+        final response = await _dio.get('timeline/asana/colors', queryParameters: {'po_key': poKey});
+        final data = Map<String, dynamic>.from(response.data as Map);
+        final colorsList = data['incomplete_colors'] as List? ?? [];
+        return colorsList
+            .map((c) => IncompleteColor.fromJson(Map<String, dynamic>.from(c as Map)))
+            .toList();
+      });
+
+  /// Get metadata about last sync time
+  Future<Map<String, dynamic>> getIncompleteColorsMetadata(int year) => _guard(() async {
+        final response = await _dio.get('timeline/asana/colors', queryParameters: {'year': year});
+        final data = Map<String, dynamic>.from(response.data as Map);
+        return {
+          'last_synced': data['last_synced'],
+          'total_incomplete': (data['incomplete_colors'] as List?)?.length ?? 0,
+        };
+      });
 
   /// Turns Dio errors into a message the screens can show (FastAPI puts it in "detail").
   Future<T> _guard<T>(Future<T> Function() request) async {
