@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/process_upload_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
 class ProcessUploadScreen extends StatefulWidget {
   const ProcessUploadScreen({super.key});
@@ -35,7 +37,6 @@ class _ProcessUploadScreenState extends State<ProcessUploadScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('No file selected. Please try again.'),
-              backgroundColor: Colors.orange,
             ),
           );
         }
@@ -48,7 +49,7 @@ class _ProcessUploadScreenState extends State<ProcessUploadScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.error,
             duration: const Duration(seconds: 5),
           ),
         );
@@ -110,12 +111,7 @@ class _ProcessUploadScreenState extends State<ProcessUploadScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Upload Process Excel',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: const Color(0xFFC00000),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('Upload Process Excel'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -150,34 +146,30 @@ class _ProcessUploadScreenState extends State<ProcessUploadScreen> {
               onPressed: _isUploading ? null : _pickFile,
               icon: const Icon(Icons.file_upload),
               label: const Text('Select Excel File'),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
             ),
             const SizedBox(height: 10),
 
             // Upload Button
             ElevatedButton.icon(
               onPressed: (_selectedFile != null && !_isUploading) ? _uploadFile : null,
-              icon: _isUploading 
-                ? const SizedBox(
+              icon: _isUploading
+                ? SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      strokeWidth: 2,
+                    ),
                   )
                 : const Icon(Icons.cloud_upload),
               label: Text(_isUploading ? 'Uploading...' : 'Upload to Server'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
             ),
             const SizedBox(height: 20),
 
             // Status Message
             if (_statusMessage != null)
               Card(
-                color: _uploadResult?['success'] == true ? Colors.green[50] : Colors.red[50],
+                color: _uploadResult?['success'] == true ? Colors.green.shade50 : AppColors.placeholder,
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Text(

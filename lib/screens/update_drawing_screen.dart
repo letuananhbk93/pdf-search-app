@@ -3,6 +3,8 @@ import 'package:file_picker/file_picker.dart';
 
 import '../services/api_service.dart';
 import '../models/drawing_models.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
 class UpdateDrawingScreen extends StatefulWidget {
   const UpdateDrawingScreen({super.key});
@@ -93,7 +95,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
   Future<void> _showConfirmationDialog() async {
     if (_selectedNewFile == null || _selectedDrawingToReplace == null) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -107,15 +109,15 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.placeholder,
+                  borderRadius: BorderRadius.circular(AppRadius.dense),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.picture_as_pdf, color: Colors.red, size: 16),
+                        const Icon(Icons.picture_as_pdf, color: AppColors.brand, size: 16),
                         const SizedBox(width: 8),
                         const Text('Replace:', style: TextStyle(fontWeight: FontWeight.bold)),
                       ],
@@ -138,7 +140,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
               const SizedBox(height: 12),
               const Text(
                 'This action cannot be undone. The original file will be permanently replaced.',
-                style: TextStyle(color: Colors.red, fontSize: 12),
+                style: TextStyle(color: AppColors.error, fontSize: 12),
               ),
             ],
           ),
@@ -147,11 +149,10 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancel'),
             ),
-            ElevatedButton(
+            OutlinedButton(
               onPressed: () => Navigator.pop(context, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.error,
               ),
               child: const Text('Replace'),
             ),
@@ -209,7 +210,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.red,
+        backgroundColor: AppColors.error,
         duration: const Duration(seconds: 5),
       ),
     );
@@ -219,7 +220,6 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.blue,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -229,12 +229,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Update Drawing',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: const Color(0xFFC00000),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('Update Drawing'),
       ),
       body: _updateResult != null ? _buildSuccessView() : _buildMainView(),
     );
@@ -250,8 +245,8 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.grey[100],
-              border: Border(bottom: BorderSide(color: Colors.grey[300]!)),
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.outline)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,14 +257,14 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
-                        color: _selectedNewFile != null ? Colors.green : const Color(0xFFC00000),
+                        color: _selectedNewFile != null ? Colors.green : AppColors.brand,
                         shape: BoxShape.circle,
                       ),
                       child: Center(
                         child: Text(
                           '1',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -289,22 +284,18 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                     onPressed: _selectNewFile,
                     icon: const Icon(Icons.file_upload),
                     label: const Text('Choose PDF File'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFC00000),
-                      foregroundColor: Colors.white,
-                    ),
                   ),
                 ] else ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey[300]!),
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.dense),
+                      border: Border.all(color: AppColors.outline),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.picture_as_pdf, color: Colors.red, size: 20),
+                        const Icon(Icons.picture_as_pdf, color: AppColors.brand, size: 20),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -316,7 +307,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                               ),
                               Text(
                                 _getFileSize(_selectedNewFile!),
-                                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                style: const TextStyle(color: AppColors.muted, fontSize: 12),
                               ),
                             ],
                           ),
@@ -327,7 +318,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                               _selectedNewFile = null;
                             });
                           },
-                          icon: const Icon(Icons.close, color: Colors.red),
+                          icon: const Icon(Icons.close, color: AppColors.error),
                           tooltip: 'Remove file',
                         ),
                       ],
@@ -351,14 +342,14 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
-                        color: _selectedNewFile != null ? const Color(0xFFC00000) : Colors.grey,
+                        color: _selectedNewFile != null ? AppColors.brand : AppColors.muted,
                         shape: BoxShape.circle,
                       ),
                       child: Center(
                         child: Text(
                           '2',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -377,10 +368,9 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                   controller: _searchController,
                   enabled: _selectedNewFile != null,
                   decoration: InputDecoration(
-                    hintText: _selectedNewFile != null 
-                        ? 'Enter drawing name to search...' 
+                    hintText: _selectedNewFile != null
+                        ? 'Enter drawing name to search...'
                         : 'Select a new file first',
-                    border: const OutlineInputBorder(),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _isSearching 
                         ? const Padding(
@@ -438,34 +428,36 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                   
                   return Card(
                     margin: const EdgeInsets.symmetric(vertical: 4),
-                    color: isSelected ? Colors.blue[50] : null,
+                    clipBehavior: Clip.antiAlias,
+                    color: isSelected ? AppColors.placeholder : null,
                     child: ListTile(
+                      hoverColor: AppColors.brand.withValues(alpha: 0.04),
                       leading: SizedBox(
                         width: 40,
                         height: 40,
                         child: drawing.thumbnailUrl != null && drawing.thumbnailUrl!.isNotEmpty
                             ? ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(AppRadius.dense),
                                 child: Image.network(
                                   drawing.thumbnailUrl!,
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Container(
                                       decoration: BoxDecoration(
-                                        color: Colors.grey[200],
-                                        borderRadius: BorderRadius.circular(4),
+                                        color: AppColors.placeholder,
+                                        borderRadius: BorderRadius.circular(AppRadius.dense),
                                       ),
-                                      child: const Icon(Icons.picture_as_pdf, color: Colors.red, size: 20),
+                                      child: const Icon(Icons.picture_as_pdf, color: AppColors.brand, size: 20),
                                     );
                                   },
                                 ),
                               )
                             : Container(
                                 decoration: BoxDecoration(
-                                  color: Colors.grey[200],
-                                  borderRadius: BorderRadius.circular(4),
+                                  color: AppColors.placeholder,
+                                  borderRadius: BorderRadius.circular(AppRadius.dense),
                                 ),
-                                child: const Icon(Icons.picture_as_pdf, color: Colors.red, size: 20),
+                                child: const Icon(Icons.picture_as_pdf, color: AppColors.brand, size: 20),
                               ),
                       ),
                       title: Text(
@@ -476,7 +468,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                       ),
                       subtitle: Text('ID: ${drawing.id}'),
                       trailing: isSelected
-                          ? const Icon(Icons.check_circle, color: Colors.blue)
+                          ? const Icon(Icons.check_circle, color: AppColors.brand)
                           : const Icon(Icons.arrow_forward_ios, size: 16),
                       onTap: () => _selectDrawingToReplace(drawing),
                     ),
@@ -484,14 +476,9 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                 },
               ),
             ] else if (!_isSearching && _searchQuery.isNotEmpty) ...[
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(
-                  child: Text(
-                    'No drawings found. Try a different search term.',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
+              const AppStateMessage(
+                message: 'No drawings found. Try a different search term.',
+                icon: Icons.search_off_rounded,
               ),
             ],
           ],
@@ -504,18 +491,18 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
               padding: const EdgeInsets.all(16),
               child: ElevatedButton.icon(
                 onPressed: _isUpdating ? null : _showConfirmationDialog,
-                icon: _isUpdating 
-                    ? const SizedBox(
+                icon: _isUpdating
+                    ? SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          color: Theme.of(context).colorScheme.onPrimary,
+                          strokeWidth: 2,
+                        ),
                       )
                     : const Icon(Icons.swap_horiz),
                 label: Text(_isUpdating ? 'Updating...' : 'Replace Drawing'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFC00000),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
                   textStyle: const TextStyle(fontSize: 16),
                 ),
               ),
@@ -535,7 +522,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
           Icon(
             _updateResult!.success ? Icons.check_circle : Icons.error,
             size: 80,
-            color: _updateResult!.success ? Colors.green : Colors.red,
+            color: _updateResult!.success ? Colors.green : AppColors.error,
           ),
           const SizedBox(height: 24),
           Text(
@@ -547,8 +534,9 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.grey[100],
-              borderRadius: BorderRadius.circular(8),
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.dense),
+              border: Border.all(color: AppColors.outline),
             ),
             child: Column(
               children: [
@@ -561,7 +549,7 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                 if (_updateResult!.success) ...[
                   Text(
                     'File: ${_updateResult!.filename}',
-                    style: TextStyle(color: Colors.grey[700]),
+                    style: const TextStyle(color: AppColors.muted),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -578,10 +566,6 @@ class _UpdateDrawingScreenState extends State<UpdateDrawingScreen> {
                 },
                 icon: const Icon(Icons.done),
                 label: const Text('Done'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
-                ),
               ),
               const SizedBox(width: 16),
               TextButton.icon(

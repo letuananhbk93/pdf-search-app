@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import 'color_history_screen.dart';
 
 class EditColorScreen extends StatefulWidget {
@@ -90,10 +92,7 @@ class _EditColorScreenState extends State<EditColorScreen> {
     
     return Scaffold(
       appBar: AppBar(
-        title: Text('Edit $displayName'),
-        backgroundColor: Colors.blue,
-        iconTheme: const IconThemeData(color: Colors.white),
-        titleTextStyle: const TextStyle(color: Colors.white, fontSize: 20),
+        title: TlcAppBarTitle('Edit $displayName'),
       ),
       body: _isLoading 
         ? const Center(child: CircularProgressIndicator())
@@ -241,24 +240,17 @@ class _EditColorScreenState extends State<EditColorScreen> {
                   // Save Button
                   ElevatedButton(
                     onPressed: _saveChanges,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      minimumSize: const Size(double.infinity, 50),
-                    ),
                     child: const Text(
                       'Save Changes',
-                      style: TextStyle(fontSize: 16, color: Colors.white),
+                      style: TextStyle(fontSize: 16),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 16),
-                  
+
                   // View History Button
                   OutlinedButton(
                     onPressed: _viewHistory,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 50),
-                    ),
                     child: const Text('View Change History'),
                   ),
                 ],
@@ -279,7 +271,6 @@ class _EditColorScreenState extends State<EditColorScreen> {
       maxLines: maxLines,
       decoration: InputDecoration(
         labelText: label,
-        border: const OutlineInputBorder(),
       ),
       validator: required ? (value) {
         if (value == null || value.isEmpty) {
@@ -427,7 +418,7 @@ class _EditColorScreenState extends State<EditColorScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('❌ Error saving changes: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.error,
           ),
         );
       }

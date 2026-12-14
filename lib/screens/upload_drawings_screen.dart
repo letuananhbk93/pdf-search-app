@@ -3,6 +3,8 @@ import 'package:file_picker/file_picker.dart';
 
 import '../services/api_service.dart';
 import '../models/drawing_models.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
 class UploadDrawingsScreen extends StatefulWidget {
   const UploadDrawingsScreen({super.key});
@@ -108,7 +110,7 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.red,
+        backgroundColor: AppColors.error,
         duration: const Duration(seconds: 5),
       ),
     );
@@ -118,17 +120,12 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Upload Drawings',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: const Color(0xFFC00000),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('Upload Drawings'),
         actions: [
           if (_selectedFiles.isNotEmpty && !_isUploading)
             IconButton(
               onPressed: _uploadFiles,
-              icon: const Icon(Icons.upload, color: Colors.white),
+              icon: const Icon(Icons.upload),
               tooltip: 'Upload Files',
             ),
         ],
@@ -139,27 +136,22 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
-            color: Colors.grey[100],
+            color: AppColors.surface,
             child: Column(
               children: [
                 ElevatedButton.icon(
                   onPressed: _isUploading ? null : _selectFiles,
                   icon: const Icon(Icons.file_upload),
                   label: Text(
-                    _selectedFiles.isEmpty 
-                        ? 'Select PDF Files' 
+                    _selectedFiles.isEmpty
+                        ? 'Select PDF Files'
                         : 'Add More Files (${_selectedFiles.length} selected)',
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFC00000),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                const Text(
                   'Select one or more PDF files to upload',
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
             ),
@@ -174,13 +166,11 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
                 children: [
                   LinearProgressIndicator(
                     value: _uploadProgress,
-                    backgroundColor: Colors.grey[300],
-                    color: const Color(0xFFC00000),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Uploading... ${(_uploadProgress * 100).toInt()}%',
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                    style: const TextStyle(fontSize: 14, color: AppColors.muted),
                   ),
                 ],
               ),
@@ -208,16 +198,16 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.upload_file, size: 64, color: Colors.grey[400]),
+                        const Icon(Icons.upload_file, size: 64, color: AppColors.muted),
                         const SizedBox(height: 16),
-                        Text(
+                        const Text(
                           'No files selected',
-                          style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                          style: TextStyle(color: AppColors.muted, fontSize: 16),
                         ),
                         const SizedBox(height: 8),
-                        Text(
+                        const Text(
                           'Tap "Select PDF Files" to choose drawings to upload',
-                          style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                          style: TextStyle(color: AppColors.muted, fontSize: 12),
                         ),
                       ],
                     ),
@@ -239,14 +229,14 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
                       return Card(
                         margin: const EdgeInsets.symmetric(vertical: 4),
                         child: ListTile(
-                          leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
+                          leading: const Icon(Icons.picture_as_pdf, color: AppColors.brand),
                           title: Text(
                             fileName,
                             style: const TextStyle(fontSize: 14),
                           ),
                           subtitle: Text(
                             fileSize,
-                            style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                            style: const TextStyle(color: AppColors.muted, fontSize: 12),
                           ),
                           trailing: _isUploading
                               ? const SizedBox(
@@ -256,7 +246,7 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
                                 )
                               : IconButton(
                                   onPressed: () => _removeFile(index),
-                                  icon: const Icon(Icons.remove_circle, color: Colors.red),
+                                  icon: const Icon(Icons.remove_circle, color: AppColors.error),
                                   tooltip: 'Remove file',
                                 ),
                         ),
@@ -275,9 +265,6 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
                 icon: const Icon(Icons.cloud_upload),
                 label: Text('Upload ${_selectedFiles.length} File(s)'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFC00000),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
                   textStyle: const TextStyle(fontSize: 16),
                 ),
               ),
@@ -294,9 +281,9 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
       margin: const EdgeInsets.symmetric(vertical: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[300]!),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.dense),
+        border: Border.all(color: AppColors.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,21 +312,21 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
               padding: const EdgeInsets.only(left: 28, top: 4),
               child: Text(
                 '• ${item.filename}',
-                style: TextStyle(color: Colors.grey[700], fontSize: 12),
+                style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             ))),
           ],
-          
+
           // Error summary
           if (_uploadResult!.errorCount > 0) ...[
             if (_uploadResult!.successCount > 0) const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(Icons.error, color: Colors.red, size: 20),
+                const Icon(Icons.error, color: AppColors.error, size: 20),
                 const SizedBox(width: 8),
                 Text(
                   '${_uploadResult!.errorCount} files failed',
-                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w500),
+                  style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w500),
                 ),
               ],
             ),
@@ -352,13 +339,13 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
                 children: [
                   Text(
                     '• ${error.filename}',
-                    style: const TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.w500),
+                    style: const TextStyle(color: AppColors.error, fontSize: 12, fontWeight: FontWeight.w500),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: Text(
                       error.error,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 11),
+                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
                     ),
                   ),
                 ],
@@ -378,10 +365,6 @@ class _UploadDrawingsScreenState extends State<UploadDrawingsScreen> {
                     },
                     icon: const Icon(Icons.done, size: 16),
                     label: const Text('Done'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                    ),
                   ),
                   const SizedBox(width: 8),
                 ],

@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
 class DimsScreen extends ConsumerStatefulWidget {
   const DimsScreen({super.key});
@@ -66,15 +68,10 @@ class _DimsScreenState extends ConsumerState<DimsScreen> with SingleTickerProvid
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'PACKAGE DIMS',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: const Color(0xFFC00000),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('PACKAGE DIMS'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
+            icon: const Icon(Icons.search_rounded),
             onPressed: () {
               showSearch(
                 context: context,
@@ -88,9 +85,9 @@ class _DimsScreenState extends ConsumerState<DimsScreen> with SingleTickerProvid
         children: [
           TabBar(
             controller: _tabController,
-            labelColor: Colors.black,
-            unselectedLabelColor: Colors.black54,
-            indicatorColor: Colors.red,
+            labelColor: AppColors.ink,
+            unselectedLabelColor: AppColors.muted,
+            indicatorColor: AppColors.brand,
             tabs: const [
               Tab(text: 'STANDARD'),
               Tab(text: 'CUSTOM'),
@@ -108,7 +105,7 @@ class _DimsScreenState extends ConsumerState<DimsScreen> with SingleTickerProvid
                         SizedBox(height: 8),
                         Text(
                           'This may take a few seconds',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          style: TextStyle(fontSize: 12, color: AppColors.muted),
                         ),
                       ],
                     ),
@@ -120,7 +117,7 @@ class _DimsScreenState extends ConsumerState<DimsScreen> with SingleTickerProvid
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                              const Icon(Icons.error_outline_rounded, size: 64, color: AppColors.error),
                               const SizedBox(height: 16),
                               const Text(
                                 'Error loading data',
@@ -130,7 +127,7 @@ class _DimsScreenState extends ConsumerState<DimsScreen> with SingleTickerProvid
                               Text(
                                 _errorMessage!,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(color: Colors.red),
+                                style: const TextStyle(color: AppColors.error),
                               ),
                               const SizedBox(height: 16),
                               ElevatedButton(
@@ -156,23 +153,14 @@ class _DimsScreenState extends ConsumerState<DimsScreen> with SingleTickerProvid
 
   Widget _buildTabContent(String type) {
     if (_cachedData == null) {
-      return const Center(child: Text('No data loaded'));
+      return const AppStateMessage(message: 'No data loaded');
     }
 
     final key = type == 'standard' ? 'standard_dims' : 'custom_dims';
     final data = _cachedData![key] ?? [];
 
     if (data.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.inbox, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
-            Text('No data available', style: TextStyle(color: Colors.grey)),
-          ],
-        ),
-      );
+      return const AppStateMessage(message: 'No data available', icon: Icons.inbox_rounded);
     }
 
     return ListView.builder(
@@ -190,8 +178,10 @@ class _DimsScreenState extends ConsumerState<DimsScreen> with SingleTickerProvid
         }
         
         return Card(
+          clipBehavior: Clip.antiAlias,
           margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: ListTile(
+            hoverColor: AppColors.brand.withValues(alpha: 0.04),
             title: Text(
               item['product_name'] ?? 'N/A',
               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -216,7 +206,7 @@ class _DimsScreenState extends ConsumerState<DimsScreen> with SingleTickerProvid
   }
 
   void _showDetailDialog(BuildContext context, Map<String, dynamic> item, String type) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(item['product_name'] ?? 'Details'),
@@ -319,9 +309,7 @@ class DimsSearchDelegate extends SearchDelegate {
   @override
   Widget buildResults(BuildContext context) {
     if (query.isEmpty) {
-      return const Center(
-        child: Text('Enter a search term'),
-      );
+      return const AppStateMessage(message: 'Enter a search term', icon: Icons.search_rounded);
     }
 
     return FutureBuilder<List<dynamic>>(
@@ -332,15 +320,10 @@ class DimsSearchDelegate extends SearchDelegate {
         }
 
         if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                const SizedBox(height: 16),
-                Text('Error: ${snapshot.error}'),
-              ],
-            ),
+          return AppStateMessage(
+            message: 'Error: ${snapshot.error}',
+            icon: Icons.error_outline_rounded,
+            isError: true,
           );
         }
 
@@ -348,18 +331,9 @@ class DimsSearchDelegate extends SearchDelegate {
           final results = snapshot.data!;
 
           if (results.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.search_off, size: 64, color: Colors.grey),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No results found for "$query"',
-                    style: const TextStyle(fontSize: 16, color: Colors.grey),
-                  ),
-                ],
-              ),
+            return AppStateMessage(
+              message: 'No results found for "$query"',
+              icon: Icons.search_off_rounded,
             );
           }
 
@@ -394,8 +368,10 @@ class DimsSearchDelegate extends SearchDelegate {
               }
 
               return Card(
+                clipBehavior: Clip.antiAlias,
                 margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: ListTile(
+                  hoverColor: AppColors.brand.withValues(alpha: 0.04),
                   title: Row(
                     children: [
                       Expanded(
@@ -408,7 +384,7 @@ class DimsSearchDelegate extends SearchDelegate {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
                           color: type == 'standard' ? Colors.blue : Colors.orange,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.dense),
                         ),
                         child: Text(
                           type.toUpperCase(),
@@ -445,7 +421,7 @@ class DimsSearchDelegate extends SearchDelegate {
           );
         }
 
-        return const Center(child: Text('No data available'));
+        return const AppStateMessage(message: 'No data available', icon: Icons.inbox_rounded);
       },
     );
   }
@@ -470,7 +446,7 @@ class DimsSearchDelegate extends SearchDelegate {
       type = 'unknown';
     }
     
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(item['product_name'] ?? 'Details'),

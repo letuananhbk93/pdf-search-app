@@ -1,7 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-const Color kTimelineBordeaux = Color(0xFFC00000);
+import '../theme/app_theme.dart';
+import 'app_widgets.dart';
+
+const Color kTimelineBordeaux = AppColors.brand;
 
 /// Lets mouse, trackpad and stylus drag-scroll the tables. Flutter web only drag-scrolls touch by default,
 /// so on a PC the table could only be moved with the wheel or the scrollbar.
@@ -19,9 +22,7 @@ class TimelineScrollBehavior extends MaterialScrollBehavior {
 
 AppBar buildTimelineAppBar({List<Widget> actions = const [], bool automaticallyImplyLeading = true}) {
   return AppBar(
-    title: const Text('TIMELINE', style: TextStyle(color: Colors.white)),
-    backgroundColor: kTimelineBordeaux,
-    iconTheme: const IconThemeData(color: Colors.white),
+    title: const TlcAppBarTitle('TIMELINE'),
     automaticallyImplyLeading: automaticallyImplyLeading,
     actions: actions,
   );
@@ -55,7 +56,7 @@ class TimelineBreadcrumb extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Text(
         path.join(' > '),
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black54),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.muted),
       ),
     );
   }
@@ -79,10 +80,11 @@ class TimelineProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = timelineProgressColor(pct);
     return Card(
-      elevation: 2,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        hoverColor: AppColors.brand.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -105,16 +107,16 @@ class TimelineProgressCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadius.dense),
                 child: LinearProgressIndicator(
                   value: (pct / 100).clamp(0.0, 1.0),
                   minHeight: 10,
                   color: color,
-                  backgroundColor: Colors.grey.shade200,
+                  backgroundColor: AppColors.placeholder,
                 ),
               ),
               const SizedBox(height: 8),
-              Text(subtitle, style: const TextStyle(color: Colors.black54)),
+              Text(subtitle, style: const TextStyle(color: AppColors.muted)),
             ],
           ),
         ),
@@ -135,7 +137,7 @@ class TimelineLastUpdated extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Text(
         'Last updated: ${formatTimelineDateTime(lastUpdated)}',
-        style: const TextStyle(fontSize: 12, color: Colors.black45),
+        style: const TextStyle(fontSize: 12, color: AppColors.muted),
       ),
     );
   }

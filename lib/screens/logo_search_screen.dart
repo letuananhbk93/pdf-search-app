@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
 class LogoSearchScreen extends ConsumerStatefulWidget {
   const LogoSearchScreen({super.key});
@@ -120,7 +122,7 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Upload failed: ${result['error']}'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -139,9 +141,7 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
     final displayed = _hasSearched ? _results : _allMappings;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('LOGO / LAMP', style: TextStyle(color: Colors.white)),
-        backgroundColor: const Color(0xFFC00000),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('LOGO / LAMP'),
         actions: [
           if (_lastUpdateDate != null)
             Padding(
@@ -149,7 +149,7 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
               child: Center(
                 child: Text(
                   'Updated: $_lastUpdateDate',
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
               ),
             ),
@@ -158,14 +158,14 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.upload_file, color: Colors.white),
+                : const Icon(Icons.upload_file_rounded),
             tooltip: 'Upload TLC LOGO COLOR LIST',
             onPressed: _isUploading ? null : _uploadExcel,
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Refresh',
             onPressed: _loadAll,
           ),
@@ -190,7 +190,6 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
                     _search();
                   },
                 ),
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -200,11 +199,6 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
                 onPressed: _isLoading ? null : _search,
                 icon: const Icon(Icons.search),
                 label: const Text('Search Logo Color'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFC00000),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -218,27 +212,18 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
                 padding: const EdgeInsets.all(8.0),
                 child: Column(
                   children: [
-                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                    const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
                     const SizedBox(height: 8),
-                    Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                    Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.error)),
                     const SizedBox(height: 8),
                     ElevatedButton(onPressed: _hasSearched ? _search : _loadAll, child: const Text('Retry')),
                   ],
                 ),
               )
             else if (displayed.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    const Icon(Icons.search_off, size: 48, color: Colors.grey),
-                    const SizedBox(height: 8),
-                    Text(
-                      _hasSearched ? 'No logo color found for "${_controller.text.trim()}".' : 'No logo color data available.',
-                      style: const TextStyle(color: Colors.grey),
-                    ),
-                  ],
-                ),
+              AppStateMessage(
+                message: _hasSearched ? 'No logo color found for "${_controller.text.trim()}".' : 'No logo color data available.',
+                icon: Icons.search_off_rounded,
               )
             else ...[
               Padding(
@@ -256,16 +241,18 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
                     final mainColor = (item['main_color'] ?? item['name'] ?? '').toString();
                     final logoColor = (item['logo_color'] ?? '').toString();
                     return Card(
+                      clipBehavior: Clip.antiAlias,
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       child: ListTile(
-                        leading: const Icon(Icons.branding_watermark, color: Color(0xFFC00000)),
+                        hoverColor: AppColors.brand.withValues(alpha: 0.04),
+                        leading: const Icon(Icons.branding_watermark, color: AppColors.brand),
                         title: Text(mainColor, style: const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text('Logo: $logoColor'),
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFC00000).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
+                            color: AppColors.brand.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(AppRadius.dense),
                           ),
                           child: Text(logoColor, style: const TextStyle(fontWeight: FontWeight.w500)),
                         ),
@@ -283,7 +270,7 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
   }
 
   void _showDetailDialog(BuildContext context, dynamic item) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text((item['main_color'] ?? item['name'] ?? 'Details').toString()),

@@ -1,7 +1,93 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import 'edit_color_screen.dart';
 
 // Shared by the COLOR TABLES screen and its search results
+
+// Ivory and lacquer red table: header tint, hairline row dividers, hover highlight.
+// Scoped to this table only, so other screens keep their own DataTable styling.
+Widget buildColorDataTable(
+  BuildContext context, {
+  required List<DataColumn> columns,
+  required List<DataRow> rows,
+  int? sortColumnIndex,
+  bool sortAscending = true,
+}) {
+  return Theme(
+    data: Theme.of(context).copyWith(
+      dividerTheme: const DividerThemeData(color: AppColors.rowDivider, thickness: 1, space: 1),
+      iconTheme: const IconThemeData(color: AppColors.headerText, size: 18),
+    ),
+    child: DataTable(
+      sortColumnIndex: sortColumnIndex,
+      sortAscending: sortAscending,
+      headingRowColor: const WidgetStatePropertyAll(AppColors.headerFill),
+      headingRowHeight: 48,
+      headingTextStyle: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.headerText,
+      ),
+      dataTextStyle: const TextStyle(fontSize: 14, color: AppColors.ink),
+      dataRowMinHeight: 64,
+      dataRowMaxHeight: 72,
+      dividerThickness: 1,
+      columnSpacing: 24,
+      horizontalMargin: 20,
+      columns: columns,
+      rows: rows,
+    ),
+  );
+}
+
+// Rows alternate white and a very light warm tint; hover uses a slightly deeper tint
+DataRow buildColorDataRow({required int index, required List<DataCell> cells}) {
+  final base = index.isOdd ? AppColors.rowAlt : AppColors.surface;
+  return DataRow(
+    color: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.hovered) ? AppColors.rowHover : base,
+    ),
+    cells: cells,
+  );
+}
+
+// Status text as a small pill chip; the text itself is unchanged
+AppStatusTone statusToneFor(String value) {
+  switch (value.trim().toLowerCase()) {
+    case 'on going':
+    case 'ongoing':
+    case 'on-going':
+      return AppStatusTone.ongoing;
+    case 'done':
+    case 'completed':
+    case 'complete':
+      return AppStatusTone.done;
+    case 'late':
+    case 'problem':
+      return AppStatusTone.problem;
+    default:
+      return AppStatusTone.neutral;
+  }
+}
+
+Widget buildStatusChip(String value) {
+  if (value.trim().isEmpty) return Text(value);
+  final tone = statusToneFor(value);
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      color: tone.background,
+      borderRadius: BorderRadius.circular(AppRadius.chip),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Text(
+        value,
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: tone.foreground),
+      ),
+    ),
+  );
+}
 
 // Convert sup_inchart acronyms to full names
 String convertSupInchart(String? value) {
@@ -35,7 +121,7 @@ void showColorDetailDialog(BuildContext context, Map<String, dynamic> item) {
 
   // Logo records: main_color -> logo_color shape (no status/supplier/product_name)
   if (isLogoColor) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: SelectableText((item['main_color'] ?? item['name'] ?? 'Details').toString()),
@@ -79,7 +165,7 @@ void showColorDetailDialog(BuildContext context, Map<String, dynamic> item) {
   // Check if this is a supplier table entry (has order_no field)
   bool isSupplierTable = item['order_no'] != null;
 
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (context) => AlertDialog(
       title: SelectableText(displayName),

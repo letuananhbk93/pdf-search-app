@@ -7,8 +7,9 @@ import '../models/lacquer_document.dart';
 import '../services/about_presentation_cache.dart';
 import '../services/lacquer_documents_service.dart';
 import '../services/pdf_page_renderer.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
-const _bordeaux = Color(0xFFC00000);
 const _stage = Color(0xFF141414);
 const _defaultTitle = 'ABOUT LACQUER';
 const _slideRenderWidth = 1600.0;
@@ -147,7 +148,7 @@ class _AboutLacquerScreenState extends State<AboutLacquerScreen> {
         return;
       }
 
-      final choice = await showDialog<LacquerDocument>(
+      final choice = await showAppDialog<LacquerDocument>(
         context: context,
         builder: (dialogContext) => SimpleDialog(
           title: const Text('Select presentation'),
@@ -173,7 +174,7 @@ class _AboutLacquerScreenState extends State<AboutLacquerScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Could not select presentation: ${errorMessage(e)}'),
-          backgroundColor: _bordeaux,
+          backgroundColor: AppColors.brand,
         ),
       );
     }
@@ -184,27 +185,20 @@ class _AboutLacquerScreenState extends State<AboutLacquerScreen> {
     return Scaffold(
       backgroundColor: _stage,
       appBar: AppBar(
-        title: Text(
-          _title,
-          style: const TextStyle(color: Colors.white),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        backgroundColor: _bordeaux,
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: TlcAppBarTitle(_title),
         actions: [
           IconButton(
-            icon: const Icon(Icons.zoom_out, color: Colors.white),
+            icon: const Icon(Icons.zoom_out),
             tooltip: 'Zoom out',
             onPressed: () => _zoomBy(-_zoomStep),
           ),
           IconButton(
-            icon: const Icon(Icons.zoom_in, color: Colors.white),
+            icon: const Icon(Icons.zoom_in),
             tooltip: 'Zoom in',
             onPressed: () => _zoomBy(_zoomStep),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.menu, color: Colors.white),
+            icon: const Icon(Icons.menu),
             tooltip: 'Menu',
             onSelected: (choice) {
               switch (choice) {
@@ -219,7 +213,7 @@ class _AboutLacquerScreenState extends State<AboutLacquerScreen> {
                 value: 'select_presentation',
                 child: Row(
                   children: [
-                    Icon(Icons.slideshow_outlined, color: Colors.black54),
+                    Icon(Icons.slideshow_outlined, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Select presentation'),
                   ],
@@ -229,7 +223,7 @@ class _AboutLacquerScreenState extends State<AboutLacquerScreen> {
                 value: 'other_documents',
                 child: Row(
                   children: [
-                    Icon(Icons.folder_copy_outlined, color: Colors.black54),
+                    Icon(Icons.folder_copy_outlined, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Other Documents'),
                   ],
@@ -269,10 +263,6 @@ class _AboutLacquerScreenState extends State<AboutLacquerScreen> {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _selectPresentation,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _bordeaux,
-                      foregroundColor: Colors.white,
-                    ),
                     child: const Text('Select presentation'),
                   ),
                 ],
@@ -364,14 +354,6 @@ class _SlideControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final buttonStyle = ElevatedButton.styleFrom(
-      backgroundColor: _bordeaux,
-      foregroundColor: Colors.white,
-      disabledBackgroundColor: Colors.white12,
-      disabledForegroundColor: Colors.white30,
-      minimumSize: const Size(120, 48),
-    );
-
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       color: const Color(0xFF1F1F1F),
@@ -379,7 +361,6 @@ class _SlideControls extends StatelessWidget {
         children: [
           ElevatedButton.icon(
             onPressed: onBack,
-            style: buttonStyle,
             icon: const Icon(Icons.arrow_back),
             label: const Text('Back'),
           ),
@@ -394,11 +375,10 @@ class _SlideControls extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppRadius.dense),
                   child: LinearProgressIndicator(
                     value: (index + 1) / count,
                     minHeight: 4,
-                    color: _bordeaux,
                     backgroundColor: Colors.white12,
                   ),
                 ),
@@ -408,7 +388,6 @@ class _SlideControls extends StatelessWidget {
           const SizedBox(width: 20),
           ElevatedButton.icon(
             onPressed: onNext,
-            style: buttonStyle,
             icon: const Icon(Icons.arrow_forward),
             label: const Text('Next'),
           ),

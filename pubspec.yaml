@@ -33,6 +33,7 @@ flutter:
   assets:
     - assets/tlc_logo.png
     - assets/documents/
+    - assets/images/
 
 # Di chuyển ra root level (cùng cấp dependencies)
 flutter_native_splash:

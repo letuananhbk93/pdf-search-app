@@ -3,8 +3,9 @@ import 'package:pdfx/pdfx.dart';
 
 import '../models/lacquer_document.dart';
 import '../services/lacquer_documents_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
-const _bordeaux = Color(0xFFC00000);
 const _paper = Color(0xFF3B3B3B);
 
 class LacquerDocumentReaderScreen extends StatefulWidget {
@@ -42,12 +43,7 @@ class _LacquerDocumentReaderScreenState
     return Scaffold(
       backgroundColor: _paper,
       appBar: AppBar(
-        title: Text(
-          widget.document.title,
-          style: const TextStyle(color: Colors.white, fontSize: 16),
-        ),
-        backgroundColor: _bordeaux,
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: TlcAppBarTitle(widget.document.title),
       ),
       body: FutureBuilder<PdfDocument>(
         future: _document,
@@ -119,7 +115,7 @@ class _LacquerDocumentReaderScreenState
                             ),
                             decoration: BoxDecoration(
                               color: Colors.black.withValues(alpha: 0.4),
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(AppRadius.card),
                             ),
                             child: Text(
                               'Page $page of $count',
@@ -187,13 +183,13 @@ class _FloatingNavButtonState extends State<_FloatingNavButton> {
             color: highlighted
                 ? Colors.black.withValues(alpha: 0.55)
                 : Colors.black.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
               onTap: widget.onPressed,
               child: Padding(
                 padding: const EdgeInsets.symmetric(

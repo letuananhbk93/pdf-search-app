@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/timeline_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import '../widgets/timeline_widgets.dart';
 import 'asana_color_screens.dart';
 
@@ -34,9 +36,9 @@ class TimelineBody extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 60, color: Colors.red),
+                const Icon(Icons.error_outline_rounded, size: 60, color: AppColors.error),
                 const SizedBox(height: 16),
-                Text('${snapshot.error}', style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
+                Text('${snapshot.error}', style: const TextStyle(color: AppColors.error), textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
               ],
@@ -88,7 +90,7 @@ class _TimelinePoScreenState extends State<TimelinePoScreen> {
         builder: (context, data) {
           final pos = List<Map<String, dynamic>>.from(data['pos'] as List);
           if (pos.isEmpty) {
-            return Center(child: Text('No POs for ${widget.year}', style: const TextStyle(color: Colors.grey)));
+            return AppStateMessage(message: 'No POs for ${widget.year}', icon: Icons.inbox_rounded);
           }
           return Column(
             children: [
@@ -96,11 +98,7 @@ class _TimelinePoScreenState extends State<TimelinePoScreen> {
                 alignment: Alignment.centerRight,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.amber.shade700,
-                      foregroundColor: Colors.white,
-                    ),
+                  child: ElevatedButton(
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -188,7 +186,7 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
 
   void _showPoDashboard(BuildContext context, List<Map<String, dynamic>> suppliers) {
     final future = _loadSchedules(suppliers);
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('OVERVIEW - ${widget.poKey}', style: const TextStyle(color: kTimelineBordeaux)),
@@ -198,7 +196,7 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
             future: future,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red));
+                return Text('Error: ${snapshot.error}', style: const TextStyle(color: AppColors.error));
               }
               final schedules = snapshot.data;
               if (schedules == null) return const Center(child: CircularProgressIndicator());
@@ -222,7 +220,7 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(
                           '$skipped ${skipped == 1 ? 'supplier' : 'suppliers'} skipped (no schedule data)',
-                          style: const TextStyle(color: Colors.black54),
+                          style: const TextStyle(color: AppColors.muted),
                         ),
                       ),
                   ],
@@ -262,7 +260,7 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
           // Empty when the PO has no stored Drive link (e.g. it was added only by manual upload)
           final driveLink = (data['drive_link'] as String?) ?? '';
           if (suppliers.isEmpty) {
-            return const Center(child: Text('No suppliers in this PO', style: TextStyle(color: Colors.grey)));
+            return AppStateMessage(message: 'No suppliers in this PO', icon: Icons.inbox_rounded);
           }
           return Column(
             children: [
@@ -270,14 +268,12 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
                 alignment: Alignment.centerRight,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.amber.shade700,
-                          foregroundColor: Colors.white,
-                        ),
+                      ElevatedButton(
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -289,23 +285,13 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
                         ),
                         child: const Text('CUSTOM COLOR'),
                       ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: kTimelineBordeaux,
-                          foregroundColor: Colors.white,
-                        ),
+                      ElevatedButton(
                         onPressed: () => _showPoDashboard(context, suppliers),
                         child: const Text('OVERVIEW'),
                       ),
-                      const SizedBox(width: 8),
                       Tooltip(
                         message: driveLink.isEmpty ? 'No Google Drive file for this PO' : 'Open in Google Drive',
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.green.shade700,
-                            foregroundColor: Colors.white,
-                          ),
+                        child: OutlinedButton(
                           onPressed: driveLink.isEmpty ? null : () => _openDriveSheet(driveLink),
                           child: const Text('GG SHEET'),
                         ),
@@ -383,7 +369,7 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
   static const double _headerHeight = 56;
   static const Duration _holdDuration = Duration(seconds: 2);
   static const _narrowHeaders = {'NO', 'QTY'};
-  static final _zebraColor = Colors.grey.shade100;
+  static final _zebraColor = AppColors.placeholder;
   static final _block3Colour = Colors.lightBlue.shade100;
   static final _weekPattern = RegExp(r'^(\d+)(\.0+)?$');
 
@@ -424,8 +410,8 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
               actions: [
                 TextButton.icon(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  label: const Text('Back', style: TextStyle(color: Colors.white)),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text('Back'),
                 ),
               ],
             )
@@ -440,7 +426,7 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
           final products = List<Map<String, dynamic>>.from(data['products'] as List);
           final blocks = List<Map<String, dynamic>>.from(data['blocks'] as List? ?? const []);
           if (products.isEmpty) {
-            return const Center(child: Text('No products', style: TextStyle(color: Colors.grey)));
+            return const AppStateMessage(message: 'No products', icon: Icons.inbox_rounded);
           }
 
           // Column index -> position in stage_done (only stage columns have one)
@@ -538,15 +524,14 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
                             : 'Yellow cells: stage completed. Blue rows are notes (no QTY), not products. '
                                 'Tap a header to sort (tap again to undo), double tap to hide, '
                                 'right-click or hold a header 2 seconds to unhide. Tap a row to show its full text.',
-                        style: const TextStyle(fontSize: 12, color: Colors.black54),
+                        style: const TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                     ),
                   ),
                   if (showManagerButton)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 4, 16, 8),
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: kTimelineBordeaux, foregroundColor: Colors.white),
+                      child: ElevatedButton(
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -563,8 +548,7 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
                   if (widget.forManager && planColours != null && planColours.plan.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 4, 16, 8),
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: kTimelineBordeaux, foregroundColor: Colors.white),
+                      child: ElevatedButton(
                         onPressed: () => _showSupplierDashboard(context, planColours, products),
                         child: const Text('OVERVIEW'),
                       ),
@@ -716,7 +700,7 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
   static bool _isNoHeader(String label) => label.trim().toUpperCase().replaceFirst(RegExp(r'\.$'), '') == 'NO';
 
   void _showColumnsDialog(BuildContext context, List<int> columns, List<String> headers) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -742,7 +726,7 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
   }
 
   void _showSupplierDashboard(BuildContext context, PlanColours plan, List<Map<String, dynamic>> products) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('OVERVIEW - ${widget.path.last}', style: const TextStyle(color: kTimelineBordeaux)),
@@ -760,7 +744,7 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
   }
 
   Future<void> _showRestoreDialog() async {
-    final restore = await showDialog<Set<int>>(
+    final restore = await showAppDialog<Set<int>>(
       context: context,
       builder: (dialogContext) {
         final selected = <int>{};
@@ -887,9 +871,9 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
                 ),
       ],
     );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return InkWell(
       onTap: () => setState(() => expanded ? _expandedRows.remove(index) : _expandedRows.add(index)),
+      hoverColor: AppColors.brand.withValues(alpha: 0.04),
       // Expanded rows are as tall as their tallest cell, so the full text shows
       child: expanded ? IntrinsicHeight(child: row) : row,
     );
@@ -942,7 +926,7 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
               value: (pct / 100).clamp(0.0, 1.0),
               minHeight: 6,
               color: color,
-              backgroundColor: Colors.grey.shade200,
+              backgroundColor: AppColors.placeholder,
             ),
           ],
         ),
@@ -1137,7 +1121,7 @@ class _ScheduleTableState extends State<ScheduleTable> {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: header ? kTimelineBordeaux.withValues(alpha: 0.1) : null,
-        border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+        border: Border(bottom: BorderSide(color: AppColors.outline)),
       ),
       child: Text(text, style: header ? const TextStyle(fontWeight: FontWeight.bold) : null),
     );
@@ -1160,7 +1144,7 @@ class _ScheduleTableState extends State<ScheduleTable> {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   color: kTimelineBordeaux.withValues(alpha: 0.1),
-                  border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+                  border: Border(bottom: BorderSide(color: AppColors.outline)),
                 ),
                 child: const Text('Supplier', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
@@ -1170,7 +1154,7 @@ class _ScheduleTableState extends State<ScheduleTable> {
                   height: _rowHeight,
                   alignment: Alignment.centerLeft,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.grey.shade300))),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.outline))),
                   child: Text(row.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
             ],

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/lacquer_document.dart';
 import '../services/lacquer_documents_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import 'lacquer_document_reader.dart';
-
-const _bordeaux = Color(0xFFC00000);
 
 class OtherLacquerDocumentsScreen extends StatefulWidget {
   const OtherLacquerDocumentsScreen({super.key});
@@ -66,7 +66,7 @@ class _OtherLacquerDocumentsScreenState
       _reload();
       _showMessage('Uploaded ${file.name}', Colors.green);
     } catch (e) {
-      if (mounted) _showMessage('Upload failed: ${errorMessage(e)}', _bordeaux);
+      if (mounted) _showMessage('Upload failed: ${errorMessage(e)}', AppColors.brand);
     } finally {
       if (mounted) setState(() => _uploadProgress = null);
     }
@@ -81,7 +81,7 @@ class _OtherLacquerDocumentsScreenState
         return;
       }
 
-      final selectedIds = await showDialog<Set<String>>(
+      final selectedIds = await showAppDialog<Set<String>>(
         context: context,
         builder: (dialogContext) {
           final selected = <String>{};
@@ -98,7 +98,7 @@ class _OtherLacquerDocumentsScreenState
                         value: selected.contains(document.id),
                         title: Text(document.title),
                         controlAffinity: ListTileControlAffinity.leading,
-                        activeColor: _bordeaux,
+                        activeColor: AppColors.brand,
                         onChanged: (checked) => setDialogState(() {
                           if (checked == true) {
                             selected.add(document.id);
@@ -115,14 +115,15 @@ class _OtherLacquerDocumentsScreenState
                   onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('Cancel'),
                 ),
-                TextButton(
+                OutlinedButton(
                   onPressed: selected.isEmpty
                       ? null
                       : () => Navigator.pop(dialogContext, selected),
-                  child: Text(
-                    'Delete (${selected.length})',
-                    style: const TextStyle(color: _bordeaux),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: BorderSide(color: AppColors.error.withValues(alpha: 0.5)),
                   ),
+                  child: Text('Delete (${selected.length})'),
                 ),
               ],
             ),
@@ -134,7 +135,7 @@ class _OtherLacquerDocumentsScreenState
       final selectedDocuments = documents
           .where((document) => selectedIds.contains(document.id))
           .toList();
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           content: Text(
@@ -145,9 +146,13 @@ class _OtherLacquerDocumentsScreenState
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancel'),
             ),
-            TextButton(
+            OutlinedButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Delete', style: TextStyle(color: _bordeaux)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.error,
+                side: BorderSide(color: AppColors.error.withValues(alpha: 0.5)),
+              ),
+              child: const Text('Delete'),
             ),
           ],
         ),
@@ -172,11 +177,11 @@ class _OtherLacquerDocumentsScreenState
             );
         _showMessage(
           'Failed to delete ${result.failed.length}: ${failedTitles.join('; ')}',
-          _bordeaux,
+          AppColors.brand,
         );
       }
     } catch (e) {
-      if (mounted) _showMessage('Delete failed: ${errorMessage(e)}', _bordeaux);
+      if (mounted) _showMessage('Delete failed: ${errorMessage(e)}', AppColors.brand);
     }
   }
 
@@ -188,7 +193,7 @@ class _OtherLacquerDocumentsScreenState
 
   void _open(LacquerDocument document) {
     if (document.isFailed) {
-      _showMessage('"${document.title}" could not be converted', _bordeaux);
+      _showMessage('"${document.title}" could not be converted', AppColors.brand);
       return;
     }
     if (!document.isReady) {
@@ -209,17 +214,11 @@ class _OtherLacquerDocumentsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F3F3),
       appBar: AppBar(
-        title: const Text(
-          'OTHER DOCUMENTS',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: _bordeaux,
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('OTHER DOCUMENTS'),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.menu, color: Colors.white),
+            icon: const Icon(Icons.menu),
             tooltip: 'Menu',
             onSelected: (choice) {
               switch (choice) {
@@ -234,7 +233,7 @@ class _OtherLacquerDocumentsScreenState
                 value: 'refresh',
                 child: Row(
                   children: [
-                    Icon(Icons.refresh, color: Colors.black54),
+                    Icon(Icons.refresh, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Refresh'),
                   ],
@@ -244,7 +243,7 @@ class _OtherLacquerDocumentsScreenState
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline, color: Colors.black54),
+                    Icon(Icons.delete_outline, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Delete'),
                   ],
@@ -323,7 +322,6 @@ class _OtherLacquerDocumentsScreenState
               header,
               Expanded(
                 child: RefreshIndicator(
-                  color: _bordeaux,
                   onRefresh: _refresh,
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -361,27 +359,19 @@ class _OtherLacquerDocumentsScreenState
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF3A1A1A),
+                        color: AppColors.ink,
                       ),
                     ),
                     SizedBox(height: 4),
                     Text(
                       'Select a document to read.',
-                      style: TextStyle(fontSize: 14, color: Colors.black54),
+                      style: TextStyle(fontSize: 14, color: AppColors.muted),
                     ),
                   ],
                 ),
               ),
               ElevatedButton.icon(
                 onPressed: _uploading ? null : _upload,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _bordeaux,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                ),
                 icon: _uploading
                     ? SizedBox(
                         width: 18,
@@ -406,16 +396,9 @@ class _OtherLacquerDocumentsScreenState
             controller: _searchController,
             onChanged: (value) =>
                 setState(() => _query = value.trim().toLowerCase()),
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               hintText: 'Search documents',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              isDense: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
+              prefixIcon: Icon(Icons.search),
             ),
           ),
         ],
@@ -434,18 +417,15 @@ class _DocumentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = _styleFor(document.kind);
     final (statusText, statusColor) = switch (document.status) {
-      'ready' => (style.label, Colors.grey.shade600),
-      'failed' => ('Conversion failed', _bordeaux),
+      'ready' => (style.label, AppColors.muted),
+      'failed' => ('Conversion failed', AppColors.brand),
       _ => ('Processing...', Colors.orange.shade800),
     };
 
-    return Material(
-      color: Colors.white,
-      elevation: 2,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(16),
+    return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        hoverColor: AppColors.brand.withValues(alpha: 0.04),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -456,7 +436,7 @@ class _DocumentCard extends StatelessWidget {
                 height: 56,
                 decoration: BoxDecoration(
                   color: style.color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.dense),
                 ),
                 child: Icon(style.icon, color: style.color, size: 28),
               ),
@@ -482,7 +462,7 @@ class _DocumentCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: Colors.grey.shade500),
+              Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
         ),
@@ -511,7 +491,7 @@ class _DocumentCard extends StatelessWidget {
       ),
       LacquerDocumentKind.pdf => (
         icon: Icons.picture_as_pdf_outlined,
-        color: _bordeaux,
+        color: AppColors.brand,
         label: 'PDF document',
       ),
       LacquerDocumentKind.other => (
@@ -544,7 +524,7 @@ class _MessageView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: Colors.grey),
+            Icon(icon, size: 56, color: AppColors.muted),
             const SizedBox(height: 16),
             Text(message, textAlign: TextAlign.center),
             if (actionLabel != null && onAction != null) ...[

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';  // Import Dio service
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import 'color_shared.dart';
 import 'color_upload_screen.dart';
 import 'all_colors_history_screen.dart';
@@ -133,31 +135,13 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.ivory,
       appBar: AppBar(
-        title: const Text(
-          'COLOR TABLES',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: const Color(0xFFC00000),  // Bordeaux theme
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('COLOR TABLES', letterSpacing: 0.6),
+        shape: const Border(bottom: BorderSide(color: AppColors.tableBorder)),
         actions: [
-          // Last update date display
-          if (_lastUpdateDate != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 8.0),
-              child: Center(
-                child: Text(
-                  'Updated: $_lastUpdateDate',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.menu, color: Colors.white),
+            icon: const Icon(Icons.menu_rounded),
             tooltip: 'Menu',
             onSelected: (String choice) {
               switch (choice) {
@@ -200,7 +184,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                 value: 'history',
                 child: Row(
                   children: [
-                    Icon(Icons.history, color: Colors.black54),
+                    Icon(Icons.history, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('View All History'),
                   ],
@@ -210,7 +194,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                 value: 'upload',
                 child: Row(
                   children: [
-                    Icon(Icons.upload_file, color: Colors.black54),
+                    Icon(Icons.upload_file, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Upload Excel'),
                   ],
@@ -220,7 +204,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                 value: 'refresh',
                 child: Row(
                   children: [
-                    Icon(Icons.refresh, color: Colors.black54),
+                    Icon(Icons.refresh, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Refresh'),
                   ],
@@ -230,7 +214,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                 value: 'search',
                 child: Row(
                   children: [
-                    Icon(Icons.search, color: Colors.black54),
+                    Icon(Icons.search, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Search'),
                   ],
@@ -244,12 +228,32 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
         length: _tableNames.length,
         child: Column(
           children: [
-            const TabBar(
+            // Last update date: right aligned under the app bar, wraps instead of being cut off
+            if (_lastUpdateDate != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    'Updated: $_lastUpdateDate',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                ),
+              ),
+            TabBar(
               isScrollable: true,
-              labelColor: Colors.black,
-              unselectedLabelColor: Colors.black54,
-              indicatorColor: Colors.red,
-              tabs: [
+              labelColor: AppColors.brand,
+              unselectedLabelColor: AppColors.textSecondary,
+              labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              unselectedLabelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              indicator: UnderlineTabIndicator(
+                borderSide: const BorderSide(width: 3, color: AppColors.brand),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              indicatorSize: TabBarIndicatorSize.label,
+              dividerColor: AppColors.tableBorder,
+              tabs: const [
                 Tab(text: 'Lacquer FIN'),
                 Tab(text: 'Custom Color'),
                 Tab(text: 'Metal FIN'),
@@ -295,7 +299,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  const Icon(Icons.error_outline_rounded, size: 64, color: AppColors.error),
                   const SizedBox(height: 16),
                   const Text(
                     'Error loading data',
@@ -305,7 +309,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                   Text(
                     '${snapshot.error}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
+                    style: const TextStyle(color: AppColors.error),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
@@ -317,22 +321,16 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
             ),
           );
         }
-        
+
         final data = snapshot.data ?? [];
-        
+
         if (data.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.inbox, size: 64, color: Colors.grey),
-                SizedBox(height: 16),
-                Text('No data available', style: TextStyle(color: Colors.grey)),
-              ],
-            ),
+          return const AppStateMessage(
+            message: 'No data available',
+            icon: Icons.inbox_rounded,
           );
         }
-        
+
         // Filter out items where name field is null
         // For Effect Statistics table, check 'color_name', otherwise check 'name'
         final filteredData = data.where((item) {
@@ -342,26 +340,20 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
             return item['name'] != null;
           }
         }).toList();
-        
+
         if (filteredData.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.inbox, size: 64, color: Colors.grey),
-                SizedBox(height: 16),
-                Text('No data available', style: TextStyle(color: Colors.grey)),
-              ],
-            ),
+          return const AppStateMessage(
+            message: 'No data available',
+            icon: Icons.inbox_rounded,
           );
         }
-        
+
         // Create a sorted list with indices
         List<MapEntry<int, Map<String, dynamic>>> indexedData = [];
         for (int i = 0; i < filteredData.length; i++) {
           indexedData.add(MapEntry(i + 1, filteredData[i]));
         }
-        
+
         // Sort based on current sort column and order
         if (_sortColumnIndex == 0) {
           // Sort by No. (original order)
@@ -374,26 +366,26 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
             // Extract PO values
             final aItem = a.value;
             final bItem = b.value;
-            
-            bool aIsCustomOrSupplier = aItem['ref_color'] != null || 
-                                      aItem['code_items'] != null || 
+
+            bool aIsCustomOrSupplier = aItem['ref_color'] != null ||
+                                      aItem['code_items'] != null ||
                                       aItem['date_signed_off'] != null ||
                                       aItem['pro'] != null ||
                                       aItem['po'] != null;
-            
-            bool bIsCustomOrSupplier = bItem['ref_color'] != null || 
-                                      bItem['code_items'] != null || 
+
+            bool bIsCustomOrSupplier = bItem['ref_color'] != null ||
+                                      bItem['code_items'] != null ||
                                       bItem['date_signed_off'] != null ||
                                       bItem['pro'] != null ||
                                       bItem['po'] != null;
-            
+
             String aPoValue = aIsCustomOrSupplier ? (aItem['po']?.toString() ?? '') : '';
             String bPoValue = bIsCustomOrSupplier ? (bItem['po']?.toString() ?? '') : '';
-            
+
             // Handle empty PO values - always put them at the bottom
             bool aIsEmpty = aPoValue.isEmpty;
             bool bIsEmpty = bPoValue.isEmpty;
-            
+
             if (aIsEmpty && bIsEmpty) {
               return 0; // Both empty, keep original order
             } else if (aIsEmpty) {
@@ -401,20 +393,20 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
             } else if (bIsEmpty) {
               return -1; // B is empty, put it after A
             }
-            
+
             // Parse PO pattern "POx-yy"
             final aMatch = _poPattern.firstMatch(aPoValue);
             final bMatch = _poPattern.firstMatch(bPoValue);
-            
+
             int result = 0;
-            
+
             if (aMatch != null && bMatch != null) {
               // Both match the POx-yy pattern
               int aNumber = int.parse(aMatch.group(1)!);
               int aYear = int.parse(aMatch.group(2)!);
               int bNumber = int.parse(bMatch.group(1)!);
               int bYear = int.parse(bMatch.group(2)!);
-              
+
               // Sort by year first (descending), then by number (ascending)
               if (aYear != bYear) {
                 result = bYear.compareTo(aYear); // Descending year order
@@ -425,179 +417,168 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
               // Fallback to alphabetical comparison
               result = aPoValue.toLowerCase().compareTo(bPoValue.toLowerCase());
             }
-            
+
             return _sortAscending ? result : -result;
           });
         }
-        
+
         // Only build the first page of rows; more are added as the user scrolls down
         _tableRowTotals[tableName] = indexedData.length;
         final visibleEntries = indexedData.take(_visibleRowCounts[tableName] ?? _pageSize).toList();
 
-        return SingleChildScrollView(
-          scrollDirection: Axis.vertical,
-          controller: _scrollControllerFor(tableName),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              sortColumnIndex: _sortColumnIndex,
-              sortAscending: _sortAscending,
-              dataRowMaxHeight: 120,
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFC00000).withValues(alpha: 0.1)),
-              columns: [
-                DataColumn(
-                  label: const Text(
-                    'No.',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  onSort: (columnIndex, ascending) {
-                    setState(() {
-                      _sortColumnIndex = 0; // No. column index
-                      _sortAscending = ascending;
-                      _resetPaging();
-                    });
-                  },
-                ),
-                const DataColumn(
-                  label: Text(
-                    'Color Item',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const DataColumn(
-                  label: Text(
-                    'Status',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const DataColumn(
-                  label: Text(
-                    'Supplier',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                DataColumn(
-                  label: const Text(
-                    'PO',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  onSort: (columnIndex, ascending) {
-                    setState(() {
-                      _sortColumnIndex = 5; // PO column index
-                      _sortAscending = ascending;
-                      _resetPaging();
-                    });
-                  },
-                ),
-                const DataColumn(
-                  label: Text(
-                    'Notes',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const DataColumn(
-                  label: Text(
-                    'ASANA Task',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const DataColumn(
-                  label: Text(
-                    'Actions',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-              rows: visibleEntries.asMap().entries.map((rowEntry) {
-                // Zebra striping: every other row on screen gets a light grey background
-                final entry = rowEntry.value;
-                final no = entry.key;
-                final item = entry.value;
-                
-                // Handle different field names for Effect Statistics table
-                String displayName = item['name'] ?? 
-                                    item['color_name'] ?? 
-                                    item['swatch_name'] ?? 
-                                    'N/A';
-                
-                // Determine if this is custom_color or supplier tables
-                bool isCustomColor = item['ref_color'] != null || 
-                                    item['code_items'] != null || 
-                                    item['date_signed_off'] != null ||
-                                    item['pro'] != null ||
-                                    item['po'] != null;
-                
-                // Check if this is a supplier table (thien_hong, tam_viet, dinh_thieu, mai_home)
-                bool isSupplierTable = tableName == 'thien_hong' || 
-                                       tableName == 'tam_viet' || 
-                                       tableName == 'dinh_thieu' || 
-                                       tableName == 'mai_home';
-                
-                // For custom_color and supplier tables, status is 'status', for others it's also 'status'
-                // For supplier tables, we display 'status' directly
-                String statusValue = isSupplierTable ? (item['status'] ?? '') : 
-                                     isCustomColor ? (item['pro'] ?? '') : 
-                                     (item['status'] ?? '');
-                
-                // For supplier tables, supplier field doesn't exist (or could be derived from table name)
-                // For custom_color use 'supplier', for others use sup_inchart
-                String supplierValue = isSupplierTable ? _getSupplierName(tableName) : 
-                                      isCustomColor ? (item['supplier'] ?? '') : 
-                                      convertSupInchart(item['sup_inchart']);
-                
-                // Extract PO value for tables that have it
-                String poValue = (isCustomColor || isSupplierTable) ? (item['po']?.toString() ?? '') : '';
-                
-                String notes = item['notes']?.toString() ?? '';
-                
-                return DataRow(
-                  color: rowEntry.key.isOdd ? WidgetStateProperty.all(Colors.grey.shade200) : null,
-                  cells: [
-                    DataCell(Text(no.toString()), onTap: () => showColorDetailDialog(context, item)),
-                    DataCell(
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
-                        child: Text(
-                          displayName,
-                          softWrap: true,
-                        ),
+        // Table sits in a white card with a thin border and a very light shadow
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(color: AppColors.tableBorder),
+              boxShadow: AppTheme.softShadow,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.vertical,
+                controller: _scrollControllerFor(tableName),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: buildColorDataTable(
+                    context,
+                    sortColumnIndex: _sortColumnIndex,
+                    sortAscending: _sortAscending,
+                    columns: [
+                      DataColumn(
+                        label: const Text('No.'),
+                        onSort: (columnIndex, ascending) {
+                          setState(() {
+                            _sortColumnIndex = 0; // No. column index
+                            _sortAscending = ascending;
+                            _resetPaging();
+                          });
+                        },
                       ),
-                      onTap: () => showColorDetailDialog(context, item),
-                    ),
-                    DataCell(Text(statusValue), onTap: () => showColorDetailDialog(context, item)),
-                    DataCell(Text(supplierValue), onTap: () => showColorDetailDialog(context, item)),
-                    DataCell(
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 120),
-                        child: Text(
-                          poValue,
-                          softWrap: true,
-                        ),
+                      const DataColumn(label: Text('Color Item')),
+                      const DataColumn(label: Text('Status')),
+                      const DataColumn(label: Text('Supplier')),
+                      DataColumn(
+                        label: const Text('PO'),
+                        onSort: (columnIndex, ascending) {
+                          setState(() {
+                            _sortColumnIndex = 5; // PO column index
+                            _sortAscending = ascending;
+                            _resetPaging();
+                          });
+                        },
                       ),
-                      onTap: () => showColorDetailDialog(context, item),
-                    ),
-                    DataCell(
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 300),
-                        child: Text(
-                          notes,
-                          maxLines: 5,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      onTap: () => showColorDetailDialog(context, item),
-                    ),
-                    DataCell(_buildAsanaCell(item)),
-                    DataCell(
-                      IconButton(
-                        icon: const Icon(Icons.edit, color: Colors.blue),
-                        onPressed: () => _navigateToEditScreen(context, item, tableName),
-                        tooltip: 'Edit',
-                      ),
-                    ),
-                  ],
-                );
-              }).toList(),
+                      const DataColumn(label: Text('Notes')),
+                      const DataColumn(label: Text('ASANA Task')),
+                      const DataColumn(label: Text('Actions')),
+                    ],
+                    rows: visibleEntries.asMap().entries.map((rowEntry) {
+                      // Zebra striping: alternate rows get a light warm tint
+                      final entry = rowEntry.value;
+                      final no = entry.key;
+                      final item = entry.value;
+
+                      // Handle different field names for Effect Statistics table
+                      String displayName = item['name'] ??
+                                          item['color_name'] ??
+                                          item['swatch_name'] ??
+                                          'N/A';
+
+                      // Determine if this is custom_color or supplier tables
+                      bool isCustomColor = item['ref_color'] != null ||
+                                          item['code_items'] != null ||
+                                          item['date_signed_off'] != null ||
+                                          item['pro'] != null ||
+                                          item['po'] != null;
+
+                      // Check if this is a supplier table (thien_hong, tam_viet, dinh_thieu, mai_home)
+                      bool isSupplierTable = tableName == 'thien_hong' ||
+                                             tableName == 'tam_viet' ||
+                                             tableName == 'dinh_thieu' ||
+                                             tableName == 'mai_home';
+
+                      // For custom_color and supplier tables, status is 'status', for others it's also 'status'
+                      // For supplier tables, we display 'status' directly
+                      String statusValue = isSupplierTable ? (item['status'] ?? '') :
+                                           isCustomColor ? (item['pro'] ?? '') :
+                                           (item['status'] ?? '');
+
+                      // For supplier tables, supplier field doesn't exist (or could be derived from table name)
+                      // For custom_color use 'supplier', for others use sup_inchart
+                      String supplierValue = isSupplierTable ? _getSupplierName(tableName) :
+                                            isCustomColor ? (item['supplier'] ?? '') :
+                                            convertSupInchart(item['sup_inchart']);
+
+                      // Extract PO value for tables that have it
+                      String poValue = (isCustomColor || isSupplierTable) ? (item['po']?.toString() ?? '') : '';
+
+                      String notes = item['notes']?.toString() ?? '';
+
+                      return buildColorDataRow(
+                        index: rowEntry.key,
+                        cells: [
+                          DataCell(
+                            Text(
+                              no.toString(),
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            onTap: () => showColorDetailDialog(context, item),
+                          ),
+                          DataCell(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 150),
+                              child: Text(
+                                displayName,
+                                softWrap: true,
+                              ),
+                            ),
+                            onTap: () => showColorDetailDialog(context, item),
+                          ),
+                          DataCell(buildStatusChip(statusValue), onTap: () => showColorDetailDialog(context, item)),
+                          DataCell(Text(supplierValue), onTap: () => showColorDetailDialog(context, item)),
+                          DataCell(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 120),
+                              child: Text(
+                                poValue,
+                                softWrap: true,
+                              ),
+                            ),
+                            onTap: () => showColorDetailDialog(context, item),
+                          ),
+                          DataCell(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 300),
+                              child: Text(
+                                notes,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: AppColors.textSecondary),
+                              ),
+                            ),
+                            onTap: () => showColorDetailDialog(context, item),
+                          ),
+                          DataCell(_buildAsanaCell(item)),
+                          DataCell(
+                            IconButton(
+                              icon: const Icon(Icons.edit, color: AppColors.link),
+                              hoverColor: AppColors.headerFill,
+                              onPressed: () => _navigateToEditScreen(context, item, tableName),
+                              tooltip: 'Edit',
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -607,29 +588,26 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
 
   Widget _buildAsanaCell(Map<String, dynamic> item) {
     if (_asanaError != null) {
-      return const Text('Unavailable', style: TextStyle(color: Colors.grey));
+      return const Text('Unavailable', style: TextStyle(color: AppColors.muted));
     }
     if (_asanaTasks == null) {
-      return const Text('...', style: TextStyle(color: Colors.grey));
+      return const Text('...', style: TextStyle(color: AppColors.muted));
     }
     final task = _asanaTasks!['${item['id']}'] as Map<String, dynamic>?;
     if (task == null) {
-      return const Text('-', style: TextStyle(color: Colors.grey));
+      return const Text('-', style: TextStyle(color: AppColors.muted));
     }
     final link = task['task_link'] as String?;
     if (task['status'] == 'found_incomplete' && link != null) {
-      return InkWell(
+      return _AsanaTaskLink(
+        label: task['task_name'] as String? ?? 'Open ASANA task',
         onTap: () => _openAsanaLink(link),
-        child: Text(
-          task['task_name'] as String? ?? 'Open ASANA task',
-          style: const TextStyle(color: Colors.blue, decoration: TextDecoration.underline),
-        ),
       );
     }
     if (task['status'] == 'all_complete') {
-      return const Text('Completed', style: TextStyle(color: Colors.grey));
+      return const Text('Completed', style: TextStyle(color: AppColors.muted));
     }
-    return const Text('Not found', style: TextStyle(color: Colors.red));
+    return const Text('Not found', style: TextStyle(color: AppColors.error));
   }
 
   Future<void> _openAsanaLink(String url) async {
@@ -664,6 +642,40 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
       setState(() => _loadTable(tableName));
       if (tableName == 'custom_color') _loadAsanaTasks();
     }
+  }
+}
+
+// ASANA task link: red, underlined only while hovered (web)
+class _AsanaTaskLink extends StatefulWidget {
+  const _AsanaTaskLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_AsanaTaskLink> createState() => _AsanaTaskLinkState();
+}
+
+class _AsanaTaskLinkState extends State<_AsanaTaskLink> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: InkWell(
+        onTap: widget.onTap,
+        child: Text(
+          widget.label,
+          style: TextStyle(
+            color: AppColors.link,
+            decoration: _hovering ? TextDecoration.underline : TextDecoration.none,
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -712,8 +724,9 @@ class ColorSearchDelegate extends SearchDelegate {
   @override
   Widget buildResults(BuildContext context) {
     if (query.isEmpty) {
-      return const Center(
-        child: Text('Enter a search term'),
+      return const AppStateMessage(
+        message: 'Enter a search term',
+        icon: Icons.search_rounded,
       );
     }
 
@@ -725,15 +738,10 @@ class ColorSearchDelegate extends SearchDelegate {
         }
 
         if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                const SizedBox(height: 16),
-                Text('Error: ${snapshot.error}'),
-              ],
-            ),
+          return AppStateMessage(
+            message: 'Error: ${snapshot.error}',
+            icon: Icons.error_outline_rounded,
+            isError: true,
           );
         }
 
@@ -741,18 +749,9 @@ class ColorSearchDelegate extends SearchDelegate {
           final results = snapshot.data!;
 
           if (results.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.search_off, size: 64, color: Colors.grey),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No results found for "$query"',
-                    style: const TextStyle(fontSize: 16, color: Colors.grey),
-                  ),
-                ],
-              ),
+            return AppStateMessage(
+              message: 'No results found for "$query"',
+              icon: Icons.search_off_rounded,
             );
           }
 
@@ -766,90 +765,115 @@ class ColorSearchDelegate extends SearchDelegate {
                 ),
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.vertical,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
-                      dataRowMaxHeight: 120,
-                      headingRowColor: WidgetStateProperty.all(const Color(0xFFC00000).withValues(alpha: 0.1)),
-                      columns: const [
-                        DataColumn(label: Text('No.', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('Color Item', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('Status', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('Supplier', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('Notes', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
-                      ],
-                      rows: results.asMap().entries.map((entry) {
-                        final index = entry.key + 1;
-                        final item = entry.value;
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      border: Border.all(color: AppColors.tableBorder),
+                      boxShadow: AppTheme.softShadow,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.vertical,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: buildColorDataTable(
+                            context,
+                            columns: const [
+                              DataColumn(label: Text('No.')),
+                              DataColumn(label: Text('Color Item')),
+                              DataColumn(label: Text('Status')),
+                              DataColumn(label: Text('Supplier')),
+                              DataColumn(label: Text('Notes')),
+                              DataColumn(label: Text('Actions')),
+                            ],
+                            rows: results.asMap().entries.map((entry) {
+                              final index = entry.key + 1;
+                              final item = entry.value;
 
-                        // Determine which database this item is from
-                        String? database = item['database'] ?? item['table_name'];
-                        bool isLogoColor = database == 'logo_color';
-                        bool isCustomColor = database?.toLowerCase().contains('custom') ?? false;
+                              // Determine which database this item is from
+                              String? database = item['database'] ?? item['table_name'];
+                              bool isLogoColor = database == 'logo_color';
+                              bool isCustomColor = database?.toLowerCase().contains('custom') ?? false;
 
-                        // Logo records have main_color -> logo_color shape
-                        String displayName = isLogoColor
-                            ? (item['main_color'] ?? item['name'] ?? 'N/A').toString()
-                            : (item['name'] ??
-                                item['color_name'] ??
-                                item['swatch_name'] ??
-                                'N/A').toString();
+                              // Logo records have main_color -> logo_color shape
+                              String displayName = isLogoColor
+                                  ? (item['main_color'] ?? item['name'] ?? 'N/A').toString()
+                                  : (item['name'] ??
+                                      item['color_name'] ??
+                                      item['swatch_name'] ??
+                                      'N/A').toString();
 
-                        String statusValue = isLogoColor
-                            ? (item['logo_color'] ?? '').toString()
-                            : (isCustomColor ? (item['pro'] ?? '') : (item['status'] ?? '')).toString();
-                        String supplierValue = isLogoColor
-                            ? 'LOGO / LAMP'
-                            : (isCustomColor ? (item['supplier'] ?? '') : convertSupInchart(item['sup_inchart'])).toString();
-                        String notes = isLogoColor ? '' : (item['notes']?.toString() ?? '');
+                              String statusValue = isLogoColor
+                                  ? (item['logo_color'] ?? '').toString()
+                                  : (isCustomColor ? (item['pro'] ?? '') : (item['status'] ?? '')).toString();
+                              String supplierValue = isLogoColor
+                                  ? 'LOGO / LAMP'
+                                  : (isCustomColor ? (item['supplier'] ?? '') : convertSupInchart(item['sup_inchart'])).toString();
+                              String notes = isLogoColor ? '' : (item['notes']?.toString() ?? '');
 
-                        // Determine the table name for edit navigation
-                        String tableName = database ?? 'lacquer_fin';
-                        
-                        return DataRow(
-                          cells: [
-                            DataCell(Text(index.toString()), onTap: () => showColorDetailDialog(context, item)),
-                            DataCell(
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 150),
-                                child: Text(
-                                  displayName,
-                                  softWrap: true,
-                                ),
-                              ),
-                              onTap: () => showColorDetailDialog(context, item),
-                            ),
-                            DataCell(Text(statusValue), onTap: () => showColorDetailDialog(context, item)),
-                            DataCell(Text(supplierValue), onTap: () => showColorDetailDialog(context, item)),
-                            DataCell(
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 300),
-                                child: Text(
-                                  notes,
-                                  maxLines: 5,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              onTap: () => showColorDetailDialog(context, item),
-                            ),
-                            DataCell(
-                              IconButton(
-                                icon: Icon(
-                                  isLogoColor ? Icons.branding_watermark : Icons.edit,
-                                  color: isLogoColor ? Colors.grey : Colors.blue,
-                                ),
-                                onPressed: isLogoColor
-                                    ? null
-                                    : () => _navigateToEditScreen(context, item, tableName),
-                                tooltip: isLogoColor ? 'Logo mapping (read-only)' : 'Edit',
-                              ),
-                            ),
-                          ],
-                        );
-                      }).toList(),
+                              // Determine the table name for edit navigation
+                              String tableName = database ?? 'lacquer_fin';
+
+                              return buildColorDataRow(
+                                index: entry.key,
+                                cells: [
+                                  DataCell(
+                                    Text(
+                                      index.toString(),
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontFeatures: [FontFeature.tabularFigures()],
+                                      ),
+                                    ),
+                                    onTap: () => showColorDetailDialog(context, item),
+                                  ),
+                                  DataCell(
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 150),
+                                      child: Text(
+                                        displayName,
+                                        softWrap: true,
+                                      ),
+                                    ),
+                                    onTap: () => showColorDetailDialog(context, item),
+                                  ),
+                                  DataCell(buildStatusChip(statusValue), onTap: () => showColorDetailDialog(context, item)),
+                                  DataCell(Text(supplierValue), onTap: () => showColorDetailDialog(context, item)),
+                                  DataCell(
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 300),
+                                      child: Text(
+                                        notes,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(color: AppColors.textSecondary),
+                                      ),
+                                    ),
+                                    onTap: () => showColorDetailDialog(context, item),
+                                  ),
+                                  DataCell(
+                                    IconButton(
+                                      icon: Icon(
+                                        isLogoColor ? Icons.branding_watermark : Icons.edit,
+                                        color: isLogoColor ? AppColors.muted : AppColors.link,
+                                      ),
+                                      hoverColor: AppColors.headerFill,
+                                      onPressed: isLogoColor
+                                          ? null
+                                          : () => _navigateToEditScreen(context, item, tableName),
+                                      tooltip: isLogoColor ? 'Logo mapping (read-only)' : 'Edit',
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -858,7 +882,10 @@ class ColorSearchDelegate extends SearchDelegate {
           );
         }
 
-        return const Center(child: Text('No data available'));
+        return const AppStateMessage(
+          message: 'No data available',
+          icon: Icons.inbox_rounded,
+        );
       },
     );
   }
@@ -869,8 +896,9 @@ class ColorSearchDelegate extends SearchDelegate {
     if (query.isEmpty) {
       return buildResults(context);
     }
-    return const Center(
-      child: Text('Press Enter to search'),
+    return const AppStateMessage(
+      message: 'Press Enter to search',
+      icon: Icons.keyboard_return_rounded,
     );
   }
 

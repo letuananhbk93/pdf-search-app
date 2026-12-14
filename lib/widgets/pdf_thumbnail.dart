@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:dio/dio.dart';
 
+import '../theme/app_theme.dart';
+
 class PdfThumbnail extends StatelessWidget {
   final String pdfUrl;
   final double size;
@@ -78,7 +80,7 @@ class PdfThumbnail extends StatelessWidget {
               height: size,
               decoration: BoxDecoration(
                 color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadius.dense),
               ),
               child: const Icon(
                 Icons.picture_as_pdf,
@@ -87,7 +89,7 @@ class PdfThumbnail extends StatelessWidget {
             );
           } else {
             return ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.dense),
               child: snapshot.data!,
             );
           }

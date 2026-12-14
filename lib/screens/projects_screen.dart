@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import 'process_upload_screen.dart';
 
 const double _kProcessRowHeight = 110;
@@ -254,12 +256,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'TIMELINE',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: const Color(0xFFC00000),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('TIMELINE'),
         actions: [
           // Last update date display
           if (_lastUpdateDate != null)
@@ -269,7 +266,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
                 child: Text(
                   'Updated: $_lastUpdateDate',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.muted,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -277,7 +274,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
               ),
             ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.menu, color: Colors.white),
+            icon: const Icon(Icons.menu_rounded),
             tooltip: 'Menu',
             onSelected: (String choice) {
               switch (choice) {
@@ -319,7 +316,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
                 value: 'upload',
                 child: Row(
                   children: [
-                    Icon(Icons.upload_file, color: Colors.black54),
+                    Icon(Icons.upload_file_rounded, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Upload Excel'),
                   ],
@@ -329,7 +326,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
                 value: 'refresh',
                 child: Row(
                   children: [
-                    Icon(Icons.refresh, color: Colors.black54),
+                    Icon(Icons.refresh_rounded, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Refresh'),
                   ],
@@ -339,7 +336,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
                 value: 'search',
                 child: Row(
                   children: [
-                    Icon(Icons.search, color: Colors.black54),
+                    Icon(Icons.search_rounded, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Search'),
                   ],
@@ -352,9 +349,6 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
             ? TabBar(
                 controller: _tabController!,
                 isScrollable: true,
-                indicatorColor: Colors.white,
-                labelColor: Colors.white,
-                unselectedLabelColor: Colors.white70,
                 tabs: _tabNames.map((name) => Tab(text: name)).toList(),
               )
             : null,
@@ -364,7 +358,10 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
           // Project selector
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.grey[100],
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.outline)),
+            ),
             child: Row(
               children: [
                 const Text(
@@ -407,11 +404,11 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 60, color: Colors.red),
+            const Icon(Icons.error_outline_rounded, size: 60, color: AppColors.error),
             const SizedBox(height: 16),
             Text(
               'Error: $_error',
-              style: const TextStyle(color: Colors.red),
+              style: const TextStyle(color: AppColors.error),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -427,18 +424,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
     }
 
     if (_selectedProject == null) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.account_tree, size: 80, color: Colors.grey),
-            SizedBox(height: 16),
-            Text(
-              'Please select a project',
-              style: TextStyle(fontSize: 18, color: Colors.grey),
-            ),
-          ],
-        ),
+      return const AppStateMessage(
+        message: 'Please select a project',
+        icon: Icons.account_tree_rounded,
       );
     }
 
@@ -456,7 +444,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
     }
 
     if (_projectData == null || _tabController == null) {
-      return const Center(child: Text('No data available'));
+      return const AppStateMessage(message: 'No data available', icon: Icons.inbox_rounded);
     }
 
     return RefreshIndicator(
@@ -479,18 +467,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
 
   Widget _buildTableView(String tableName, List<dynamic> data) {
     if (data.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.inbox, size: 60, color: Colors.grey),
-            const SizedBox(height: 16),
-            Text(
-              'No data in $tableName',
-              style: const TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-          ],
-        ),
+      return AppStateMessage(
+        message: 'No data in $tableName',
+        icon: Icons.inbox_rounded,
       );
     }
 
@@ -657,7 +636,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
                 horizontalMargin: 0,
                 dataRowMinHeight: _kProcessRowHeight,
                 dataRowMaxHeight: _kProcessRowHeight,
-                headingRowColor: WidgetStateProperty.all(const Color(0xFFC00000).withValues(alpha: 0.1)),
+                headingRowColor: WidgetStateProperty.all(AppColors.brand.withValues(alpha: 0.1)),
                 columns: [
                   for (final column in _columns)
                     DataColumn(
@@ -719,12 +698,12 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> with TickerProv
       }
     }
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
           item['product']?.toString() ?? 'Details',
-          style: const TextStyle(color: Color(0xFFC00000)),
+          style: const TextStyle(color: AppColors.brand),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -816,8 +795,9 @@ class ProcessSearchDelegate extends SearchDelegate {
   @override
   Widget buildResults(BuildContext context) {
     if (query.isEmpty) {
-      return const Center(
-        child: Text('Enter a search term'),
+      return const AppStateMessage(
+        message: 'Enter a search term',
+        icon: Icons.search_rounded,
       );
     }
 
@@ -829,15 +809,10 @@ class ProcessSearchDelegate extends SearchDelegate {
         }
 
         if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                const SizedBox(height: 16),
-                Text('Error: ${snapshot.error}'),
-              ],
-            ),
+          return AppStateMessage(
+            message: 'Error: ${snapshot.error}',
+            icon: Icons.error_outline_rounded,
+            isError: true,
           );
         }
 
@@ -845,18 +820,9 @@ class ProcessSearchDelegate extends SearchDelegate {
           final results = snapshot.data!;
 
           if (results.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.search_off, size: 64, color: Colors.grey),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No results found for "$query"',
-                    style: const TextStyle(fontSize: 16, color: Colors.grey),
-                  ),
-                ],
-              ),
+            return AppStateMessage(
+              message: 'No results found for "$query"',
+              icon: Icons.search_off_rounded,
             );
           }
 
@@ -879,7 +845,7 @@ class ProcessSearchDelegate extends SearchDelegate {
                       horizontalMargin: 0,
                       dataRowMinHeight: _kProcessRowHeight,
                       dataRowMaxHeight: _kProcessRowHeight,
-                      headingRowColor: WidgetStateProperty.all(const Color(0xFFC00000).withValues(alpha: 0.1)),
+                      headingRowColor: WidgetStateProperty.all(AppColors.brand.withValues(alpha: 0.1)),
                       columns: [
                         for (final column in _columns)
                           DataColumn(label: _processHeader(column.label, column.width)),
@@ -916,15 +882,16 @@ class ProcessSearchDelegate extends SearchDelegate {
           );
         }
 
-        return const Center(child: Text('No data'));
+        return const AppStateMessage(message: 'No data');
       },
     );
   }
 
   @override
   Widget buildSuggestions(BuildContext context) {
-    return const Center(
-      child: Text('Enter product name, order number, or colour to search'),
+    return const AppStateMessage(
+      message: 'Enter product name, order number, or colour to search',
+      icon: Icons.search_rounded,
     );
   }
 
@@ -949,12 +916,12 @@ class ProcessSearchDelegate extends SearchDelegate {
       }
     }
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
           item['product']?.toString() ?? 'Details',
-          style: const TextStyle(color: Color(0xFFC00000)),
+          style: const TextStyle(color: AppColors.brand),
         ),
         content: SingleChildScrollView(
           child: Column(

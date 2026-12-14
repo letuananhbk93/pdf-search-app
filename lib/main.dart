@@ -10,6 +10,7 @@ import 'screens/timeline_screen.dart';
 import 'screens/qc_standards_screen.dart';
 import 'screens/about_lacquer_screen.dart';
 import 'screens/other_lacquer_documents.dart';
+import 'theme/app_theme.dart';
 
 
 void main() {
@@ -23,7 +24,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'TLC DRAWINGS SEARCH APP',
-      theme: ThemeData(primarySwatch: Colors.red), // Bordeaux theme
+      theme: AppTheme.light,
       initialRoute: '/',
       routes: {
         '/': (context) => const LoginScreen(),

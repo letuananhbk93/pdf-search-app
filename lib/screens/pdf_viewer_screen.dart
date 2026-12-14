@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pdfx/pdfx.dart';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 // Conditional import for web
 import '../web_utils_stub.dart' if (dart.library.html) '../web_utils_web.dart';
 
@@ -88,7 +90,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.filename),
+        title: TlcAppBarTitle(widget.filename),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
@@ -98,18 +100,21 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           ? const Center(child: CircularProgressIndicator())
           : errorMessage != null
               ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.error, size: 64, color: Colors.red),
-                      const SizedBox(height: 16),
-                      Text('Lỗi load PDF: $errorMessage'),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Quay lại'),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline_rounded, size: 64, color: AppColors.error),
+                        const SizedBox(height: 16),
+                        Text('Lỗi load PDF: $errorMessage', textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Quay lại'),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : PdfView(
@@ -122,7 +127,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Lỗi load PDF: ${error.toString()}'),
-                        backgroundColor: const Color(0xFFC00000),
+                        backgroundColor: AppColors.brand,
                         action: SnackBarAction(
                           label: 'Thử lại',
                           onPressed: () => Navigator.pop(context),

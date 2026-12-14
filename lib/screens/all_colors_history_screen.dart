@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
 class AllColorsHistoryScreen extends StatefulWidget {
   const AllColorsHistoryScreen({super.key});
@@ -127,13 +129,10 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('All Colors Change History'),
-        backgroundColor: const Color(0xFFC00000),
-        iconTheme: const IconThemeData(color: Colors.white),
-        titleTextStyle: const TextStyle(color: Colors.white, fontSize: 20),
+        title: const TlcAppBarTitle('All Colors Change History'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: const Icon(Icons.refresh_rounded),
             onPressed: () => _loadHistory(),
             tooltip: 'Refresh',
           ),
@@ -144,7 +143,10 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
           // Filter Section
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.grey[100],
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.outline)),
+            ),
             child: Column(
               children: [
                 // Table Filter Dropdown
@@ -152,8 +154,6 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
                   value: _selectedTable,
                   decoration: const InputDecoration(
                     labelText: 'Filter by Table',
-                    border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                   items: _tables.map((table) => DropdownMenuItem(
                     value: table['value'],
@@ -175,8 +175,6 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
                         value: _selectedAction,
                         decoration: const InputDecoration(
                           labelText: 'Action',
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                         items: _actions.map((action) => DropdownMenuItem(
                           value: action['value'],
@@ -196,10 +194,8 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
                         controller: _userSearchController,
                         decoration: InputDecoration(
                           labelText: 'Search User',
-                          border: const OutlineInputBorder(),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           suffixIcon: IconButton(
-                            icon: const Icon(Icons.search),
+                            icon: const Icon(Icons.search_rounded),
                             onPressed: () => _applyUserSearch(_userSearchController.text),
                           ),
                         ),
@@ -222,7 +218,7 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
                 children: [
                   Text(
                     'Showing ${_historyData.length} records${_hasMore ? ' (more available)' : ''}',
-                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                    style: const TextStyle(fontSize: 14, color: AppColors.muted),
                   ),
                 ],
               ),
@@ -243,11 +239,9 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
     }
 
     if (_historyData.isEmpty) {
-      return const Center(
-        child: Text(
-          'No history found',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
+      return const AppStateMessage(
+        message: 'No history found',
+        icon: Icons.history_rounded,
       );
     }
 
@@ -265,10 +259,6 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : ElevatedButton(
                     onPressed: () => _loadHistory(loadMore: true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFC00000),
-                      foregroundColor: Colors.white,
-                    ),
                     child: const Text('Load More'),
                   ),
             );
@@ -285,8 +275,10 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
     final changedAt = _formatChangedAt(historyItem['changed_at']);
 
     return Card(
+      clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: ListTile(
+        hoverColor: AppColors.brand.withValues(alpha: 0.04),
         title: Text('${historyItem['table_name']?.replaceAll('_', ' ').toUpperCase() ?? 'Unknown'} - ${historyItem['color_name'] ?? historyItem['record_name'] ?? 'Unknown'}'),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,7 +297,7 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: _getActionColor(historyItem['action']),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(AppRadius.dense),
           ),
           child: Text(
             historyItem['action'] ?? 'UNKNOWN',
@@ -321,8 +313,8 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
     switch (action) {
       case 'INSERT': return Colors.green;
       case 'UPDATE': return Colors.orange;
-      case 'DELETE': return Colors.red;
-      default: return Colors.grey;
+      case 'DELETE': return AppColors.error;
+      default: return AppColors.muted;
     }
   }
 
@@ -330,7 +322,7 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
     final oldData = item['old_data'];
     final newData = item['new_data'];
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('${item['table_name']?.replaceAll('_', ' ').toUpperCase() ?? 'Unknown'} - Change Details'),
@@ -436,18 +428,18 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.red[50],
-                          border: Border.all(color: Colors.red, width: 1),
-                          borderRadius: BorderRadius.circular(3),
+                          color: AppColors.error.withValues(alpha: 0.1),
+                          border: Border.all(color: AppColors.error.withValues(alpha: 0.5), width: 1),
+                          borderRadius: BorderRadius.circular(AppRadius.dense),
                         ),
                         child: Text(
                           'Old: $oldValue',
-                          style: TextStyle(color: Colors.red[800], fontSize: 10),
+                          style: const TextStyle(color: AppColors.error, fontSize: 10),
                         ),
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward, size: 12, color: Colors.grey),
+                    const Icon(Icons.arrow_forward_rounded, size: 12, color: AppColors.muted),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Container(
@@ -455,7 +447,7 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
                         decoration: BoxDecoration(
                           color: Colors.green[50],
                           border: Border.all(color: Colors.green, width: 1),
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: BorderRadius.circular(AppRadius.dense),
                         ),
                         child: Text(
                           'New: $newValueStr',
@@ -475,7 +467,7 @@ class _AllColorsHistoryScreenState extends State<AllColorsHistoryScreen> {
     if (changes.isEmpty) {
       return const Text(
         'No field changes',
-        style: TextStyle(fontSize: 12, color: Colors.grey),
+        style: TextStyle(fontSize: 12, color: AppColors.muted),
       );
     }
 

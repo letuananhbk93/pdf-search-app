@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
 import '../models/drawing_models.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
 class DeleteDrawingScreen extends StatefulWidget {
   const DeleteDrawingScreen({super.key});
@@ -71,7 +73,7 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
   Future<void> _showConfirmationDialog() async {
     if (_selectedDrawingToDelete == null) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -89,7 +91,7 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
               const SizedBox(height: 12),
               const Text(
                 '⚠️ This action cannot be undone. The drawing will be permanently deleted from both cloud storage and the search index.',
-                style: TextStyle(color: Colors.red, fontSize: 12),
+                style: TextStyle(color: AppColors.error, fontSize: 12),
               ),
             ],
           ),
@@ -98,10 +100,13 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
               onPressed: () => Navigator.of(context).pop(false),
               child: const Text('Cancel'),
             ),
-            ElevatedButton(
+            OutlinedButton(
               onPressed: () => Navigator.of(context).pop(true),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-              child: const Text('Delete', style: TextStyle(color: Colors.white)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.error,
+                side: BorderSide(color: AppColors.error.withValues(alpha: 0.5)),
+              ),
+              child: const Text('Delete'),
             ),
           ],
         );
@@ -150,7 +155,7 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
 
   void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
+      SnackBar(content: Text(message), backgroundColor: AppColors.error),
     );
   }
 
@@ -162,7 +167,7 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
 
   void _showInfoSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.blue),
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -170,8 +175,7 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Delete Drawing'),
-        backgroundColor: Colors.red.shade50,
+        title: const TlcAppBarTitle('Delete Drawing'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -182,20 +186,20 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.red.shade50,
-                border: Border.all(color: Colors.red.shade200),
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.error.withValues(alpha: 0.5)),
+                borderRadius: BorderRadius.circular(AppRadius.dense),
               ),
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.warning, color: Colors.red, size: 20),
+                      Icon(Icons.warning, color: AppColors.error, size: 20),
                       SizedBox(width: 8),
                       Text(
                         'Delete Drawing Process:',
-                        style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
+                        style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.error),
                       ),
                     ],
                   ),
@@ -207,16 +211,15 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // Search Box
             TextField(
               controller: _searchController,
               decoration: InputDecoration(
                 labelText: 'Search for drawing to delete',
                 hintText: 'Enter drawing name...',
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _isSearching
                     ? const Padding(
@@ -263,19 +266,21 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
                     final isSelected = _selectedDrawingToDelete?.id == drawing.id;
                     
                     return Card(
-                      color: isSelected ? Colors.red.shade100 : null,
+                      clipBehavior: Clip.antiAlias,
+                      color: isSelected ? AppColors.placeholder : null,
                       child: ListTile(
+                        hoverColor: AppColors.brand.withValues(alpha: 0.04),
                         leading: CircleAvatar(
-                          backgroundColor: Colors.red.shade100,
+                          backgroundColor: AppColors.placeholder,
                           child: Text(
                             drawing.filename.substring(0, 1).toUpperCase(),
-                            style: TextStyle(color: Colors.red.shade700),
+                            style: const TextStyle(color: AppColors.brand),
                           ),
                         ),
                         title: Text(drawing.filename),
                         subtitle: Text('ID: ${drawing.id}'),
                         trailing: isSelected
-                            ? Icon(Icons.check_circle, color: Colors.red.shade700)
+                            ? const Icon(Icons.check_circle, color: AppColors.error)
                             : const Icon(Icons.circle_outlined),
                         onTap: () => _selectDrawingToDelete(drawing),
                       ),
@@ -298,45 +303,26 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
               ),
             ] else if (_searchQuery.isNotEmpty && !_isSearching) ...[
               const Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.search_off, size: 64, color: Colors.grey),
-                      SizedBox(height: 16),
-                      Text(
-                        'No drawings found',
-                        style: TextStyle(color: Colors.grey, fontSize: 16),
-                      ),
-                    ],
-                  ),
+                child: AppStateMessage(
+                  message: 'No drawings found',
+                  icon: Icons.search_off_rounded,
                 ),
               ),
             ] else ...[
               const Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.search, size: 64, color: Colors.grey),
-                      SizedBox(height: 16),
-                      Text(
-                        'Search for a drawing to delete',
-                        style: TextStyle(color: Colors.grey, fontSize: 16),
-                      ),
-                    ],
-                  ),
+                child: AppStateMessage(
+                  message: 'Search for a drawing to delete',
+                  icon: Icons.search_rounded,
                 ),
               ),
             ],
-            
+
             // Delete Button
             if (_selectedDrawingToDelete != null) ...[
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                height: 48,
-                child: ElevatedButton.icon(
+                child: OutlinedButton.icon(
                   onPressed: _isDeleting ? null : _showConfirmationDialog,
                   icon: _isDeleting
                       ? const SizedBox(
@@ -344,35 +330,32 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.delete_forever, color: Colors.white),
+                      : const Icon(Icons.delete_forever),
                   label: Text(
                     _isDeleting ? 'Deleting...' : 'Delete Selected Drawing',
-                    style: const TextStyle(color: Colors.white, fontSize: 16),
+                    style: const TextStyle(fontSize: 16),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: BorderSide(color: AppColors.error.withValues(alpha: 0.5)),
                   ),
                 ),
               ),
             ],
-            
+
             // Delete Result
             if (_deleteResult != null) ...[
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: _deleteResult!.success ? Colors.green.shade50 : Colors.red.shade50,
+                  color: AppColors.surface,
                   border: Border.all(
-                    color: _deleteResult!.success ? Colors.green.shade200 : Colors.red.shade200,
+                    color: _deleteResult!.success ? Colors.green.shade200 : AppColors.error.withValues(alpha: 0.5),
                   ),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.dense),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,7 +364,7 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
                       children: [
                         Icon(
                           _deleteResult!.success ? Icons.check_circle : Icons.error,
-                          color: _deleteResult!.success ? Colors.green : Colors.red,
+                          color: _deleteResult!.success ? Colors.green : AppColors.error,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -389,7 +372,7 @@ class _DeleteDrawingScreenState extends State<DeleteDrawingScreen> {
                           _deleteResult!.success ? 'Delete Successful!' : 'Delete Failed!',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: _deleteResult!.success ? Colors.green : Colors.red,
+                            color: _deleteResult!.success ? Colors.green : AppColors.error,
                           ),
                         ),
                       ],

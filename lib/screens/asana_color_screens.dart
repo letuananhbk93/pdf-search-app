@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/asana_models.dart';
 import '../providers/asana_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import '../widgets/timeline_widgets.dart';
 
 /// Screen showing incomplete colors (TBC status) for a specific year
@@ -48,14 +50,14 @@ class _YearIncompleteColorsScreenState extends ConsumerState<YearIncompleteColor
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, size: 60, color: Colors.red),
+          const Icon(Icons.error_outline_rounded, size: 60, color: AppColors.error),
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Text(
               '$error',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.red, fontSize: 14),
+              style: const TextStyle(color: AppColors.error, fontSize: 14),
             ),
           ),
           const SizedBox(height: 16),
@@ -70,18 +72,9 @@ class _YearIncompleteColorsScreenState extends ConsumerState<YearIncompleteColor
 
   Widget _buildColorsView(List<IncompleteColor> colors) {
     if (colors.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.check_circle, size: 60, color: Colors.green.shade600),
-            const SizedBox(height: 16),
-            Text(
-              'No incomplete colors for year ${widget.year}',
-              style: const TextStyle(color: Colors.grey, fontSize: 16),
-            ),
-          ],
-        ),
+      return AppStateMessage(
+        message: 'No incomplete colors for year ${widget.year}',
+        icon: Icons.check_circle_rounded,
       );
     }
 
@@ -98,12 +91,12 @@ class _YearIncompleteColorsScreenState extends ConsumerState<YearIncompleteColor
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                  color: AppColors.ink,
                 ),
               ),
               Text(
                 'Last synced: ${_formatTime(_syncTime)}',
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ],
           ),
@@ -158,17 +151,18 @@ class _YearIncompleteColorsScreenState extends ConsumerState<YearIncompleteColor
           fontSize: 12,
         ),
       ),
-      backgroundColor: isFound ? Colors.green : Colors.red,
+      backgroundColor: isFound ? Colors.green : AppColors.error,
     );
   }
 
   Widget _buildAsanaCell(String? link, String? taskName) {
     if (link == null || taskName == null) {
-      return const Text('-', style: TextStyle(color: Colors.grey));
+      return const Text('-', style: TextStyle(color: AppColors.muted));
     }
 
-    return GestureDetector(
+    return InkWell(
       onTap: () => _launchUrl(link),
+      hoverColor: AppColors.brand.withValues(alpha: 0.04),
       child: Text(
         taskName,
         style: const TextStyle(
@@ -241,14 +235,14 @@ class _PoIncompleteColorsScreenState extends ConsumerState<PoIncompleteColorsScr
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, size: 60, color: Colors.red),
+          const Icon(Icons.error_outline_rounded, size: 60, color: AppColors.error),
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Text(
               '$error',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.red, fontSize: 14),
+              style: const TextStyle(color: AppColors.error, fontSize: 14),
             ),
           ),
           const SizedBox(height: 16),
@@ -263,18 +257,9 @@ class _PoIncompleteColorsScreenState extends ConsumerState<PoIncompleteColorsScr
 
   Widget _buildColorsView(List<IncompleteColor> colors) {
     if (colors.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.check_circle, size: 60, color: Colors.green.shade600),
-            const SizedBox(height: 16),
-            Text(
-              'No incomplete colors for PO ${widget.poKey}',
-              style: const TextStyle(color: Colors.grey, fontSize: 16),
-            ),
-          ],
-        ),
+      return AppStateMessage(
+        message: 'No incomplete colors for PO ${widget.poKey}',
+        icon: Icons.check_circle_rounded,
       );
     }
 
@@ -291,12 +276,12 @@ class _PoIncompleteColorsScreenState extends ConsumerState<PoIncompleteColorsScr
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                  color: AppColors.ink,
                 ),
               ),
               Text(
                 'Last synced: ${_formatTime(_syncTime)}',
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ],
           ),
@@ -351,17 +336,18 @@ class _PoIncompleteColorsScreenState extends ConsumerState<PoIncompleteColorsScr
           fontSize: 12,
         ),
       ),
-      backgroundColor: isFound ? Colors.green : Colors.red,
+      backgroundColor: isFound ? Colors.green : AppColors.error,
     );
   }
 
   Widget _buildAsanaCell(String? link, String? taskName) {
     if (link == null || taskName == null) {
-      return const Text('-', style: TextStyle(color: Colors.grey));
+      return const Text('-', style: TextStyle(color: AppColors.muted));
     }
 
-    return GestureDetector(
+    return InkWell(
       onTap: () => _launchUrl(link),
+      hoverColor: AppColors.brand.withValues(alpha: 0.04),
       child: Text(
         taskName,
         style: const TextStyle(

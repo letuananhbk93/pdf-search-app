@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/search_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import 'pdf_viewer_screen.dart';
 import 'upload_drawings_screen.dart';
 import 'update_drawing_screen.dart';
@@ -99,15 +101,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFFC00000),
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
-          'TLC DRAWINGS SEARCH APP',
-          style: TextStyle(color: Colors.white),
-        ),
+        title: const TlcAppBarTitle('TLC DRAWINGS SEARCH APP'),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(Icons.menu, color: Colors.white),
+            icon: const Icon(Icons.menu_rounded),
             tooltip: 'Menu',
             onSelected: _handleMenuSelection,
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -115,7 +112,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 value: 'upload',
                 child: Row(
                   children: [
-                    Icon(Icons.upload_file, color: Colors.black54),
+                    Icon(Icons.upload_file, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Upload Drawings'),
                   ],
@@ -125,7 +122,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 value: 'update',
                 child: Row(
                   children: [
-                    Icon(Icons.swap_horiz, color: Colors.black54),
+                    Icon(Icons.swap_horiz, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Update Drawings'),
                   ],
@@ -134,9 +131,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_forever, color: Colors.red),
+                    Icon(Icons.delete_forever, color: AppColors.error),
                     SizedBox(width: 12),
-                    Text('Delete Drawings', style: TextStyle(color: Colors.red)),
+                    Text('Delete Drawings', style: TextStyle(color: AppColors.error)),
                   ],
                 ),
 
@@ -146,7 +143,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 value: 'refresh',
                 child: Row(
                   children: [
-                    Icon(Icons.refresh, color: Colors.black54),
+                    Icon(Icons.refresh, color: AppColors.muted),
                     SizedBox(width: 12),
                     Text('Refresh'),
                   ],
@@ -160,13 +157,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            TextField(
+            AppSearchField(
               controller: _searchController,
-              decoration: const InputDecoration(
-                hintText: 'Nhập từ khóa tìm bản vẽ...',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.search),
-              ),
+              hintText: 'Nhập từ khóa tìm bản vẽ...',
               onSubmitted: (value) => _performSearch(),
             ),
             const SizedBox(height: 16),
@@ -179,40 +172,44 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: searchState.isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : searchState.error != null
-                      ? Center(child: Text('Lỗi: ${searchState.error}'))
+                      ? AppStateMessage(
+                          message: 'Lỗi: ${searchState.error}',
+                          icon: Icons.error_outline_rounded,
+                          isError: true,
+                        )
                       : searchState.results.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'Chưa có kết quả. Hãy tìm kiếm!',
-                                style: TextStyle(fontSize: 16),
-                              ),
+                          ? const AppStateMessage(
+                              message: 'Chưa có kết quả. Hãy tìm kiếm!',
+                              icon: Icons.search_off_rounded,
                             )
                           : ListView.builder(
                               itemCount: searchState.results.length,
                               itemBuilder: (context, index) {
                                 final result = searchState.results[index];
                                 print('UI rendering - Filename: ${result.filename}, ThumbnailURL: ${result.thumbnailUrl}');
-                                return GestureDetector(
-                                  onTap: () async {
-                                    if (result.url.isEmpty) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('URL PDF không hợp lệ!')),
-                                      );
-                                      return;
-                                    }
-                                    // Navigate immediately without waiting
-                                    await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => PdfViewerScreen(
-                                          pdfUrl: result.url,
-                                          filename: result.filename,
+                                return Card(
+                                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    hoverColor: AppColors.brand.withValues(alpha: 0.04),
+                                    onTap: () async {
+                                      if (result.url.isEmpty) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('URL PDF không hợp lệ!')),
+                                        );
+                                        return;
+                                      }
+                                      // Navigate immediately without waiting
+                                      await Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => PdfViewerScreen(
+                                            pdfUrl: result.url,
+                                            filename: result.filename,
+                                          ),
                                         ),
-                                      ),
-                                    );
-                                  },
-                                  child: Card(
-                                    margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      );
+                                    },
                                     child: Padding(
                                       padding: const EdgeInsets.all(12.0),
                                       child: Row(
@@ -222,7 +219,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                             height: 50,
                                             child: result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty
                                                 ? ClipRRect(
-                                                    borderRadius: BorderRadius.circular(4),
+                                                    borderRadius: BorderRadius.circular(AppRadius.dense),
                                                     child: Image.network(
                                                       result.thumbnailUrl!,
                                                       width: 50,
@@ -233,12 +230,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                                         print('Thumbnail URL was: ${result.thumbnailUrl}');
                                                         return Container(
                                                           decoration: BoxDecoration(
-                                                            color: Colors.grey[200],
-                                                            borderRadius: BorderRadius.circular(4),
+                                                            color: AppColors.placeholder,
+                                                            borderRadius: BorderRadius.circular(AppRadius.dense),
                                                           ),
                                                           child: const Icon(
                                                             Icons.picture_as_pdf,
-                                                            color: Colors.red,
+                                                            color: AppColors.brand,
                                                             size: 30,
                                                           ),
                                                         );
@@ -250,8 +247,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                                         }
                                                         return Container(
                                                           decoration: BoxDecoration(
-                                                            color: Colors.grey[200],
-                                                            borderRadius: BorderRadius.circular(4),
+                                                            color: AppColors.placeholder,
+                                                            borderRadius: BorderRadius.circular(AppRadius.dense),
                                                           ),
                                                           child: const Center(
                                                             child: SizedBox(
@@ -266,12 +263,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                                   )
                                                 : Container(
                                                     decoration: BoxDecoration(
-                                                      color: Colors.grey[200],
-                                                      borderRadius: BorderRadius.circular(4),
+                                                      color: AppColors.placeholder,
+                                                      borderRadius: BorderRadius.circular(AppRadius.dense),
                                                     ),
                                                     child: const Icon(
                                                       Icons.picture_as_pdf,
-                                                      color: Colors.red,
+                                                      color: AppColors.brand,
                                                       size: 30,
                                                     ),
                                                   ),
@@ -283,7 +280,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                               style: const TextStyle(fontSize: 16),
                                             ),
                                           ),
-                                          const Icon(Icons.arrow_forward_ios, size: 16),
+                                          const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.muted),
                                         ],
                                       ),
                                     ),

@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
+  static const double _buttonWidth = 240;
+
   void _showQcOptions(BuildContext context) {
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
         title: const Text('QC STANDARDS'),
@@ -15,7 +20,7 @@ class HomeScreen extends StatelessWidget {
               Navigator.pushNamed(context, '/about-lacquer');
             },
             child: const ListTile(
-              leading: Icon(Icons.info_outline, color: Color(0xFFC00000)),
+              leading: Icon(Icons.info_outline, color: AppColors.brand),
               title: Text('ABOUT LACQUER'),
             ),
           ),
@@ -25,7 +30,7 @@ class HomeScreen extends StatelessWidget {
               Navigator.pushNamed(context, '/qc');
             },
             child: const ListTile(
-              leading: Icon(Icons.fact_check, color: Color(0xFFC00000)),
+              leading: Icon(Icons.fact_check, color: AppColors.brand),
               title: Text('QC CHECKSHEET'),
             ),
           ),
@@ -34,106 +39,86 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Widget _moduleButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      width: _buttonWidth,
+      child: ElevatedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'TLC DRAWINGS SEARCH APP',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: const Color(0xFFC00000),  // Bordeaux theme
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('TLC DRAWINGS SEARCH APP'),
       ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(
-              Icons.palette,  // Icon màu sắc
+              Icons.palette, // Icon màu sắc
               size: 80,
-              color: Color(0xFFC00000),
+              color: AppColors.brand,
             ),
             const SizedBox(height: 20),
             const Text(
               'Chọn module:',
-              style: TextStyle(fontSize: 20, color: Colors.grey),
+              style: TextStyle(fontSize: 20, color: AppColors.muted),
             ),
             const SizedBox(height: 40),
-            ElevatedButton.icon(
+            _moduleButton(
+              icon: Icons.color_lens,
+              label: 'COLOR TABLE',
               onPressed: () {
-                Navigator.pushNamed(context, '/colors');  // Navigate đến Color Table
+                Navigator.pushNamed(context, '/colors'); // Navigate đến Color Table
               },
-              icon: const Icon(Icons.color_lens),
-              label: const Text('COLOR TABLE'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC00000),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(200, 50),
-              ),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
+            const SizedBox(height: 16),
+            _moduleButton(
+              icon: Icons.picture_as_pdf,
+              label: 'DRAWINGS',
               onPressed: () {
-                Navigator.pushNamed(context, '/search');  // Navigate đến PDF Search
+                Navigator.pushNamed(context, '/search'); // Navigate đến PDF Search
               },
-              icon: const Icon(Icons.picture_as_pdf),
-              label: const Text('DRAWINGS'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC00000),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(200, 50),
-              ),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
+            const SizedBox(height: 16),
+            _moduleButton(
+              icon: Icons.inventory_2,
+              label: 'PACKAGE DIMS',
               onPressed: () {
-                Navigator.pushNamed(context, '/dims');  // Navigate to Package Dims
+                Navigator.pushNamed(context, '/dims'); // Navigate to Package Dims
               },
-              icon: const Icon(Icons.inventory_2),
-              label: const Text('PACKAGE DIMS'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC00000),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(200, 50),
-              ),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
+            const SizedBox(height: 16),
+            _moduleButton(
+              icon: Icons.branding_watermark,
+              label: 'LOGO / LAMP',
               onPressed: () {
-                Navigator.pushNamed(context, '/logo');  // Navigate to LOGO / LAMP search
+                Navigator.pushNamed(context, '/logo'); // Navigate to LOGO / LAMP search
               },
-              icon: const Icon(Icons.branding_watermark),
-              label: const Text('LOGO / LAMP'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC00000),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(200, 50),
-              ),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
+            const SizedBox(height: 16),
+            _moduleButton(
+              icon: Icons.account_tree,
+              label: 'TIMELINE',
               onPressed: () {
-                Navigator.pushNamed(context, '/projects');  // Navigate to Timeline
+                Navigator.pushNamed(context, '/projects'); // Navigate to Timeline
               },
-              icon: const Icon(Icons.account_tree),
-              label: const Text('TIMELINE'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC00000),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(200, 50),
-              ),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
+            const SizedBox(height: 16),
+            _moduleButton(
+              icon: Icons.fact_check,
+              label: 'QC STANDARDS',
               onPressed: () => _showQcOptions(context),
-              icon: const Icon(Icons.fact_check),
-              label: const Text('QC STANDARDS'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC00000),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(200, 50),
-              ),
             ),
           ],
         ),

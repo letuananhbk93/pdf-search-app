@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
-const _bordeaux = Color(0xFFC00000);
 const _finalAccent = Color(0xFF1E6FD9);
 const _carcassAccent = Color(0xFFE67E22);
 const _columns = ['Nhóm', 'STT', 'Hạng mục', 'Tiêu chuẩn', 'Phương pháp', 'Ảnh'];
@@ -155,7 +156,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
   }
 
   Future<void> _showImageDialog(String? url, String ref) {
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
       builder: (context) => Dialog(
         child: ConstrainedBox(
@@ -169,7 +170,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
                   child: url == null
                       ? const Padding(
                           padding: EdgeInsets.all(40),
-                          child: Text('No image available', style: TextStyle(color: Colors.grey)),
+                          child: Text('No image available', style: TextStyle(color: AppColors.muted)),
                         )
                       : InteractiveViewer(
                           child: Image.network(
@@ -183,7 +184,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
                                   ),
                             errorBuilder: (context, error, stack) => const Padding(
                               padding: EdgeInsets.all(40),
-                              child: Text('No image available', style: TextStyle(color: Colors.grey)),
+                              child: Text('No image available', style: TextStyle(color: AppColors.muted)),
                             ),
                           ),
                         ),
@@ -247,7 +248,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
             Text('$title (${items.length})', style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             if (items.isEmpty)
-              const Text('None', style: TextStyle(color: Colors.grey))
+              const Text('None', style: TextStyle(color: AppColors.muted))
             else
               Text(items.join('\n'), style: const TextStyle(fontSize: 13)),
           ],
@@ -255,7 +256,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
       );
     }
 
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Workbook loaded'),
@@ -290,12 +291,10 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('QC STANDARDS', style: TextStyle(color: Colors.white)),
-        backgroundColor: _bordeaux,
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const TlcAppBarTitle('QC STANDARDS'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.image_outlined, color: Colors.white),
+            icon: const Icon(Icons.image_outlined),
             tooltip: 'Upload images (.zip)',
             onPressed: _uploading
                 ? null
@@ -306,9 +305,9 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.upload_file, color: Colors.white),
+                : const Icon(Icons.upload_file),
             tooltip: 'Upload QC workbook (.xlsx)',
             onPressed: _uploading
                 ? null
@@ -329,7 +328,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Colors.red)),
+              Text(_error!, style: const TextStyle(color: AppColors.error)),
             ],
             const SizedBox(height: 12),
             Expanded(child: _buildBody()),
@@ -366,15 +365,18 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
                       });
                     },
                   )),
-        border: const OutlineInputBorder(),
       ),
     );
   }
 
   Widget _buildSuggestions() {
     return Material(
-      elevation: 4,
-      borderRadius: BorderRadius.circular(4),
+      color: AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.dense),
+        side: const BorderSide(color: AppColors.outline),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 260),
         child: ListView.separated(
@@ -401,9 +403,9 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
           .map((type) => ChoiceChip(
                 label: Text(type),
                 selected: _selectedType == type,
-                selectedColor: _bordeaux,
+                selectedColor: AppColors.brand,
                 labelStyle: TextStyle(
-                  color: _selectedType == type ? Colors.white : Colors.black87,
+                  color: _selectedType == type ? Colors.white : AppColors.ink,
                   fontWeight: FontWeight.w600,
                 ),
                 onSelected: (_) => _loadType(type),
@@ -415,9 +417,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
   Widget _buildBody() {
     if (_loadingStandards) return const Center(child: CircularProgressIndicator());
     if (_standards == null) {
-      return const Center(
-        child: Text('Search for a product to view its QC standards.', style: TextStyle(color: Colors.grey)),
-      );
+      return const AppStateMessage(message: 'Search for a product to view its QC standards.', icon: Icons.search_rounded);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,11 +441,11 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
                 decoration: BoxDecoration(
                   border: Border.all(color: _accentFor(_tab), width: 2),
                   borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(6),
-                    bottomRight: Radius.circular(6),
-                    topRight: Radius.circular(6),
+                    bottomLeft: Radius.circular(AppRadius.dense),
+                    bottomRight: Radius.circular(AppRadius.dense),
+                    topRight: Radius.circular(AppRadius.dense),
                   ),
-                  color: Colors.white,
+                  color: AppColors.surface,
                 ),
                 child: _buildStage(_tab == 0 ? 'final' : 'carcass', _accentFor(_tab)),
               ),
@@ -462,14 +462,14 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
       return Expanded(
         child: InkWell(
           onTap: () => setState(() => _tab = index),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.dense)),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: selected ? accent : Colors.white,
+              color: selected ? accent : AppColors.surface,
               border: Border.all(color: accent, width: 2),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.dense)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -489,7 +489,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: selected ? Colors.white : accent,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.dense),
                   ),
                   child: Text(
                     badge,
@@ -519,7 +519,7 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
     final info = _standards![stage] as Map<String, dynamic>;
     final rows = List<Map<String, dynamic>>.from(info['rows'] as List);
     if (rows.isEmpty) {
-      return const Center(child: Text('No standards', style: TextStyle(color: Colors.grey)));
+      return const AppStateMessage(message: 'No standards', icon: Icons.inbox_rounded);
     }
     return Padding(
       padding: const EdgeInsets.all(8),

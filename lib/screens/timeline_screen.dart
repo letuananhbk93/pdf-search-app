@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../services/timeline_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 import '../widgets/timeline_widgets.dart';
 import 'projects_screen.dart' show ProcessSearchDelegate;
 import 'timeline_detail_screens.dart';
@@ -87,7 +89,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     }
     if (!mounted) return;
 
-    final save = await showDialog<bool>(
+    final save = await showAppDialog<bool>(
       context: context,
       builder: (_) => _UploadPreviewDialog(preview: preview),
     );
@@ -110,7 +112,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   void _showSyncErrors(Map<String, dynamic> status) {
     final errors = List<Map<String, dynamic>>.from(status['errors'] as List);
     if (errors.isEmpty) return;
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
         title: Text('${errors.length} file(s) could not be updated'),
@@ -141,18 +143,17 @@ class _TimelineScreenState extends State<TimelineScreen> {
       appBar: buildTimelineAppBar(
         actions: [
           IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
+            icon: const Icon(Icons.search_rounded),
             tooltip: 'Search',
             onPressed: () => showSearch(context: context, delegate: ProcessSearchDelegate()),
           ),
           IconButton(
-            icon: const Icon(Icons.upload_file, color: Colors.white),
+            icon: const Icon(Icons.upload_file_rounded),
             tooltip: 'Upload Excel (fallback)',
             onPressed: running ? null : _uploadFile,
           ),
           TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
-            icon: const Icon(Icons.sync),
+            icon: const Icon(Icons.sync_rounded),
             label: const Text('Reload'),
             onPressed: running ? null : _reload,
           ),
@@ -185,7 +186,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         children: [
           Text('${_status?['message'] ?? 'Syncing...'}'),
           const SizedBox(height: 6),
-          LinearProgressIndicator(value: total > 0 ? done / total : null, color: kTimelineBordeaux),
+          LinearProgressIndicator(value: total > 0 ? done / total : null),
         ],
       ),
     );
@@ -194,9 +195,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
   Widget _buildYears(BuildContext context, Map<String, dynamic> data) {
     final years = List<int>.from(data['years'] as List);
     if (years.isEmpty) {
-      return const Center(
-        child: Text('No timeline data yet. Press Reload to load it from Google Drive.',
-            style: TextStyle(color: Colors.grey), textAlign: TextAlign.center),
+      return const AppStateMessage(
+        message: 'No timeline data yet. Press Reload to load it from Google Drive.',
+        icon: Icons.timeline_rounded,
       );
     }
     return ListView(
@@ -207,9 +208,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
             padding: const EdgeInsets.only(bottom: 12),
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: kTimelineBordeaux,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(64),
                 textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               onPressed: () => Navigator.push(
@@ -256,7 +254,7 @@ class _UploadPreviewDialog extends StatelessWidget {
               LinearProgressIndicator(
                 value: (pct / 100).clamp(0.0, 1.0),
                 color: timelineProgressColor(pct),
-                backgroundColor: Colors.grey.shade200,
+                backgroundColor: AppColors.placeholder,
               ),
               const SizedBox(height: 12),
               for (final supplier in suppliers)
@@ -264,7 +262,7 @@ class _UploadPreviewDialog extends StatelessWidget {
                     '${supplier['stages']} stages (${(supplier['pct'] as num).round()}%)'),
               if (ignored.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text('Ignored sheets: ${ignored.join(', ')}', style: const TextStyle(color: Colors.black54)),
+                Text('Ignored sheets: ${ignored.join(', ')}', style: const TextStyle(color: AppColors.muted)),
               ],
               if (stored != null) ...[
                 const SizedBox(height: 8),
@@ -275,7 +273,7 @@ class _UploadPreviewDialog extends StatelessWidget {
                 Text(
                   'This file is older than the stored one (${stored?['file_date'] ?? 'unknown date'}). '
                   'Saving will overwrite newer data.',
-                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold),
                 ),
               ],
             ],

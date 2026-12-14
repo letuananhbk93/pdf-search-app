@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_widgets.dart';
 
 class ColorHistoryScreen extends StatefulWidget {
   final int colorId;
@@ -53,19 +55,14 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('History: ${widget.colorName}'),
-        backgroundColor: Colors.orange,
-        iconTheme: const IconThemeData(color: Colors.white),
-        titleTextStyle: const TextStyle(color: Colors.white, fontSize: 20),
+        title: TlcAppBarTitle('History: ${widget.colorName}'),
       ),
       body: _isLoading
         ? const Center(child: CircularProgressIndicator())
         : _historyData.isEmpty
-          ? const Center(
-              child: Text(
-                'No history found',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
+          ? const AppStateMessage(
+              message: 'No history found',
+              icon: Icons.history_rounded,
             )
           : ListView.builder(
               itemCount: _historyData.length,
@@ -97,7 +94,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: _getActionColor(historyItem['action']),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppRadius.dense),
                   ),
                   child: Text(
                     historyItem['action'] ?? 'UNKNOWN',
@@ -105,10 +102,10 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
                   ),
                 ),
                 Text(
-                  changedAt != null 
+                  changedAt != null
                     ? '${changedAt.day}/${changedAt.month}/${changedAt.year} ${changedAt.hour}:${changedAt.minute.toString().padLeft(2, '0')}'
                     : 'Unknown time',
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
             ),
@@ -136,8 +133,8 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
     switch (action) {
       case 'INSERT': return Colors.green;
       case 'UPDATE': return Colors.orange;
-      case 'DELETE': return Colors.red;
-      default: return Colors.grey;
+      case 'DELETE': return AppColors.error;
+      default: return AppColors.muted;
     }
   }
 
@@ -169,18 +166,18 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.red[50],
-                          border: Border.all(color: Colors.red, width: 1),
-                          borderRadius: BorderRadius.circular(4),
+                          color: AppColors.error.withValues(alpha: 0.1),
+                          border: Border.all(color: AppColors.error.withValues(alpha: 0.5), width: 1),
+                          borderRadius: BorderRadius.circular(AppRadius.dense),
                         ),
                         child: Text(
                           'Old: $oldValue',
-                          style: TextStyle(color: Colors.red[800], fontSize: 12),
+                          style: const TextStyle(color: AppColors.error, fontSize: 12),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(Icons.arrow_forward, size: 16, color: Colors.grey),
+                    const Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.muted),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Container(
@@ -188,7 +185,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
                         decoration: BoxDecoration(
                           color: Colors.green[50],
                           border: Border.all(color: Colors.green, width: 1),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(AppRadius.dense),
                         ),
                         child: Text(
                           'New: $newValueStr',
