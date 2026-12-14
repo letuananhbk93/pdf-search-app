@@ -428,7 +428,7 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
 
         // Table sits in a white card with a thin border and a very light shadow
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          padding: colorTableMargin(context),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.surface,
@@ -521,45 +521,64 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
                         index: rowEntry.key,
                         cells: [
                           DataCell(
-                            Text(
-                              no.toString(),
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontFeatures: [FontFeature.tabularFigures()],
+                            colorTextCell(
+                              Text(
+                                no.toString(),
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.rowNumber,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                               ),
                             ),
                             onTap: () => showColorDetailDialog(context, item),
                           ),
                           DataCell(
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 150),
-                              child: Text(
-                                displayName,
-                                softWrap: true,
+                            colorTextCell(
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: colorNameMaxWidth(context)),
+                                child: Text(
+                                  displayName,
+                                  softWrap: true,
+                                  style: colorNameStyle,
+                                ),
                               ),
                             ),
                             onTap: () => showColorDetailDialog(context, item),
                           ),
-                          DataCell(buildStatusChip(statusValue), onTap: () => showColorDetailDialog(context, item)),
-                          DataCell(Text(supplierValue), onTap: () => showColorDetailDialog(context, item)),
+                          DataCell(colorTextCell(buildStatusChip(statusValue)), onTap: () => showColorDetailDialog(context, item)),
                           DataCell(
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 120),
-                              child: Text(
-                                poValue,
-                                softWrap: true,
+                            colorTextCell(
+                              Text(
+                                supplierValue,
+                                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: AppColors.ink),
                               ),
                             ),
                             onTap: () => showColorDetailDialog(context, item),
                           ),
                           DataCell(
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 300),
-                              child: Text(
-                                notes,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: AppColors.textSecondary),
+                            colorTextCell(
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 120),
+                                child: Text(
+                                  poValue,
+                                  softWrap: true,
+                                ),
+                              ),
+                            ),
+                            onTap: () => showColorDetailDialog(context, item),
+                          ),
+                          DataCell(
+                            colorTextCell(
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 300),
+                                child: Text(
+                                  notes,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 14.5, color: AppColors.textSecondary),
+                                ),
                               ),
                             ),
                             onTap: () => showColorDetailDialog(context, item),
@@ -766,7 +785,7 @@ class ColorSearchDelegate extends SearchDelegate {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  padding: colorTableMargin(context),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: AppColors.surface,
@@ -822,35 +841,52 @@ class ColorSearchDelegate extends SearchDelegate {
                                 index: entry.key,
                                 cells: [
                                   DataCell(
-                                    Text(
-                                      index.toString(),
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
-                                        fontFeatures: [FontFeature.tabularFigures()],
+                                    colorTextCell(
+                                      Text(
+                                        index.toString(),
+                                        style: const TextStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: AppColors.rowNumber,
+                                          fontFeatures: [FontFeature.tabularFigures()],
+                                        ),
                                       ),
                                     ),
                                     onTap: () => showColorDetailDialog(context, item),
                                   ),
                                   DataCell(
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 150),
-                                      child: Text(
-                                        displayName,
-                                        softWrap: true,
+                                    colorTextCell(
+                                      ConstrainedBox(
+                                        constraints: BoxConstraints(maxWidth: colorNameMaxWidth(context)),
+                                        child: Text(
+                                          displayName,
+                                          softWrap: true,
+                                          style: colorNameStyle,
+                                        ),
                                       ),
                                     ),
                                     onTap: () => showColorDetailDialog(context, item),
                                   ),
-                                  DataCell(buildStatusChip(statusValue), onTap: () => showColorDetailDialog(context, item)),
-                                  DataCell(Text(supplierValue), onTap: () => showColorDetailDialog(context, item)),
+                                  DataCell(colorTextCell(buildStatusChip(statusValue)), onTap: () => showColorDetailDialog(context, item)),
                                   DataCell(
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 300),
-                                      child: Text(
-                                        notes,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(color: AppColors.textSecondary),
+                                    colorTextCell(
+                                      Text(
+                                        supplierValue,
+                                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: AppColors.ink),
+                                      ),
+                                    ),
+                                    onTap: () => showColorDetailDialog(context, item),
+                                  ),
+                                  DataCell(
+                                    colorTextCell(
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 300),
+                                        child: Text(
+                                          notes,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 14.5, color: AppColors.textSecondary),
+                                        ),
                                       ),
                                     ),
                                     onTap: () => showColorDetailDialog(context, item),

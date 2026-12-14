@@ -19,26 +19,45 @@ class AppColors {
   // Colour tables: ivory and lacquer red
   static const Color ivory = Color(0xFFFAF7F4);
   static const Color tableBorder = Color(0xFFEAE2DA);
-  static const Color rowDivider = Color(0xFFEFE8E1);
-  static const Color headerFill = Color(0xFFF3ECE6);
-  static const Color headerText = Color(0xFF7A1F1F);
-  static const Color rowAlt = Color(0xFFFCFAF8);
+  static const Color rowDivider = Color(0xFFEADFD6);
+  static const Color headerFill = Color(0xFFEFE3DA);
+  static const Color headerText = Color(0xFF6E1B1B);
+  static const Color headerRule = Color(0x8CC00000); // brand red at about 55%
+  static const Color rowAlt = Color(0xFFFBF6F1);
   static const Color rowHover = Color(0xFFF7F0EA);
+  static const Color rowNumber = Color(0xFF8A7F78);
   static const Color textSecondary = Color(0xFF7A6F69);
   static const Color link = Color(0xFF8E0000);
 }
 
-/// Status chip colours for the colour tables (background and text).
+/// Status chip colours for the colour tables (background, text and dot).
 class AppStatusTone {
-  const AppStatusTone({required this.background, required this.foreground});
+  const AppStatusTone({required this.background, required this.foreground, required this.dot});
 
   final Color background;
   final Color foreground;
+  final Color dot;
 
-  static const ongoing = AppStatusTone(background: Color(0xFFFFF4E0), foreground: Color(0xFF9A6700));
-  static const done = AppStatusTone(background: Color(0xFFE8F3EC), foreground: Color(0xFF2F6B45));
-  static const problem = AppStatusTone(background: Color(0xFFFBE9E9), foreground: Color(0xFFA31515));
-  static const neutral = AppStatusTone(background: Color(0xFFF0ECE8), foreground: Color(0xFF6B625C));
+  static const ongoing = AppStatusTone(
+    background: Color(0xFFFDEBC8),
+    foreground: Color(0xFF8A5A00),
+    dot: Color(0xFFE0A100),
+  );
+  static const done = AppStatusTone(
+    background: Color(0xFFDDEFE3),
+    foreground: Color(0xFF1F6B3D),
+    dot: Color(0xFF2E9E5B),
+  );
+  static const problem = AppStatusTone(
+    background: Color(0xFFF9DADA),
+    foreground: Color(0xFFA31515),
+    dot: Color(0xFFD93025),
+  );
+  static const neutral = AppStatusTone(
+    background: Color(0xFFECE6E0),
+    foreground: Color(0xFF5E554F),
+    dot: Color(0xFF9A8F88),
+  );
 }
 
 /// Corner radii used across the app.

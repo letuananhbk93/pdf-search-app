@@ -14,36 +14,80 @@ Widget buildColorDataTable(
   int? sortColumnIndex,
   bool sortAscending = true,
 }) {
+  final compact = isCompactColorTable(context);
   return Theme(
     data: Theme.of(context).copyWith(
       dividerTheme: const DividerThemeData(color: AppColors.rowDivider, thickness: 1, space: 1),
       iconTheme: const IconThemeData(color: AppColors.headerText, size: 18),
     ),
-    child: DataTable(
-      sortColumnIndex: sortColumnIndex,
-      sortAscending: sortAscending,
-      headingRowColor: const WidgetStatePropertyAll(AppColors.headerFill),
-      headingRowHeight: 48,
-      headingTextStyle: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: AppColors.headerText,
-      ),
-      dataTextStyle: const TextStyle(fontSize: 14, color: AppColors.ink),
-      dataRowMinHeight: 64,
-      dataRowMaxHeight: 72,
-      dividerThickness: 1,
-      columnSpacing: 24,
-      horizontalMargin: 20,
-      columns: columns,
-      rows: rows,
+    child: Stack(
+      children: [
+        DataTable(
+          sortColumnIndex: sortColumnIndex,
+          sortAscending: sortAscending,
+          headingRowColor: const WidgetStatePropertyAll(AppColors.headerFill),
+          headingRowHeight: _headerHeight,
+          headingTextStyle: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.2,
+            color: AppColors.headerText,
+          ),
+          dataTextStyle: const TextStyle(fontSize: 14.5, color: AppColors.ink),
+          dataRowMinHeight: 60,
+          dataRowMaxHeight: 96,
+          dividerThickness: 1,
+          columnSpacing: compact ? 12 : 24,
+          horizontalMargin: compact ? 12 : 20,
+          columns: columns,
+          rows: rows,
+        ),
+        // 2 px brand rule under the header. The header height is fixed, so the rule sits on its edge
+        Positioned(
+          top: _headerHeight,
+          left: 0,
+          right: 0,
+          height: 2,
+          child: const ColoredBox(color: AppColors.headerRule),
+        ),
+      ],
     ),
   );
 }
 
-// Rows alternate white and a very light warm tint; hover uses a slightly deeper tint
+const double _headerHeight = 48;
+const double _compactWidth = 600;
+
+bool isCompactColorTable(BuildContext context) => MediaQuery.sizeOf(context).width < _compactWidth;
+
+// Outer margin of the table card: a little tighter on mobile
+EdgeInsets colorTableMargin(BuildContext context) {
+  final horizontal = isCompactColorTable(context) ? 12.0 : 16.0;
+  return EdgeInsets.fromLTRB(horizontal, 12, horizontal, 16);
+}
+
+// Name column: wider on mobile so typical names wrap to at most two lines
+double colorNameMaxWidth(BuildContext context) => isCompactColorTable(context) ? 180 : 200;
+
+const TextStyle colorNameStyle = TextStyle(
+  fontSize: 15,
+  fontWeight: FontWeight.w500,
+  height: 1.35,
+  color: AppColors.ink,
+);
+
+// Vertical padding for text cells (chips and icons are left as they are)
+Widget colorTextCell(Widget child) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    child: child,
+  );
+}
+
+// Rows alternate white and a light warm tint; hover uses a deeper tint.
+// The index is 0-based, so the first row is white.
 DataRow buildColorDataRow({required int index, required List<DataCell> cells}) {
-  final base = index.isOdd ? AppColors.rowAlt : AppColors.surface;
+  final base = index.isEven ? AppColors.surface : AppColors.rowAlt;
   return DataRow(
     color: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.hovered) ? AppColors.rowHover : base,
@@ -65,6 +109,8 @@ AppStatusTone statusToneFor(String value) {
       return AppStatusTone.done;
     case 'late':
     case 'problem':
+    case 'cancelled':
+    case 'canceled':
       return AppStatusTone.problem;
     default:
       return AppStatusTone.neutral;
@@ -74,16 +120,31 @@ AppStatusTone statusToneFor(String value) {
 Widget buildStatusChip(String value) {
   if (value.trim().isEmpty) return Text(value);
   final tone = statusToneFor(value);
-  return DecoratedBox(
-    decoration: BoxDecoration(
-      color: tone.background,
-      borderRadius: BorderRadius.circular(AppRadius.chip),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Text(
-        value,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: tone.foreground),
+  // IntrinsicWidth keeps the chip at its content size; minWidth keeps the chips lined up
+  return IntrinsicWidth(
+    child: Container(
+      height: 26,
+      constraints: const BoxConstraints(minWidth: 84),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: tone.background,
+        borderRadius: BorderRadius.circular(AppRadius.chip),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: tone.dot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            value,
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: tone.foreground),
+          ),
+        ],
       ),
     ),
   );

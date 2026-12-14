@@ -93,6 +93,21 @@
       bottom: 0;
       right: 0;
     }
+    #splash {
+      width: 72px;
+      height: 72px;
+      box-sizing: border-box;
+      padding: 14px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      object-fit: contain;
+      animation: splash-fade 250ms ease-out both;
+    }
+
+    @keyframes splash-fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
   </style>
   <script id="splash-screen-script">
     function removeSplashFromWeb() {
@@ -103,9 +118,9 @@
   </script>
 </head>
 <body>
-  <!-- Same sky-blue gradient and logo pill as the login screen, so there is no flash -->
-  <img id="splash" class="center" aria-hidden="true" src="assets/images/tlc_logo.png" alt=""
-    style="height: 34px; padding: 11px 20px; background: #FFFFFF; border-radius: 28px; box-sizing: content-box;">
+  <!-- Logo badge: white circle on the sky-blue gradient, shown until Flutter is ready -->
+  <img id="splash" class="center" src="splash/tlc_logo.png" width="72" height="72" alt="" aria-hidden="true"
+    onerror="this.style.display='none'">
 
   
   <script src="flutter_bootstrap.js" async=""></script>
