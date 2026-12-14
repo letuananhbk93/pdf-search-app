@@ -4,13 +4,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../services/timeline_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_side_nav.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/timeline_widgets.dart';
 import 'projects_screen.dart' show ProcessSearchDelegate;
 import 'timeline_detail_screens.dart';
 
-/// TIMELINE. Year sidebar on the left with the selected year's PO cards beside it, Reload from Google Drive,
-/// and the manual upload fallback.
+/// TIMELINE. Year sidebar (same pattern as COLOR TABLES) with the selected year's PO cards in the content,
+/// Reload from Google Drive, and the manual upload fallback.
 class TimelineScreen extends StatefulWidget {
   const TimelineScreen({super.key});
 
@@ -19,9 +20,6 @@ class TimelineScreen extends StatefulWidget {
 }
 
 class _TimelineScreenState extends State<TimelineScreen> {
-  /// Below this width the year list becomes a horizontal strip above the PO cards.
-  static const double _narrowWidth = 600;
-  static const double _sidebarWidth = 160;
 
   final TimelineService _service = TimelineService();
   late Future<Map<String, dynamic>> _future = _service.fetchYears();
@@ -146,33 +144,74 @@ class _TimelineScreenState extends State<TimelineScreen> {
   @override
   Widget build(BuildContext context) {
     final running = _status?['running'] == true;
-    return Scaffold(
-      appBar: buildTimelineAppBar(
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search_rounded),
-            tooltip: 'Search',
-            onPressed: () => showSearch(context: context, delegate: ProcessSearchDelegate()),
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _future,
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        final years = data == null ? const <int>[] : List<int>.from(data['years'] as List);
+        final selected = _currentYear(years);
+        return AppSideNavLayout(
+          title: 'TIMELINE',
+          pinStorageKey: 'timeline_sidebar_pinned',
+          items: [
+            for (final year in years)
+              AppSideNavItem(
+                id: '$year',
+                label: '$year',
+                icon: Icons.calendar_month_rounded,
+                badge: year == DateTime.now().year ? 'Now' : null,
+                badgeAccent: true,
+              ),
+          ],
+          selectedId: selected == null ? null : '$selected',
+          onSelect: (id) => setState(() => _selectedYear = int.parse(id)),
+          appBarBuilder: (context, onToggleSidebar) => AppBar(
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Flexible(child: TlcAppBarTitle('TIMELINE')),
+                if (selected != null) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    '$selected',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.brand),
+                  ),
+                ],
+              ],
+            ),
+            shape: const Border(bottom: BorderSide(color: AppColors.tableBorder)),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.view_sidebar_rounded),
+                tooltip: 'Years',
+                onPressed: onToggleSidebar,
+              ),
+              IconButton(
+                icon: const Icon(Icons.search_rounded),
+                tooltip: 'Search',
+                onPressed: () => showSearch(context: context, delegate: ProcessSearchDelegate()),
+              ),
+              IconButton(
+                icon: const Icon(Icons.upload_file_rounded),
+                tooltip: 'Upload Excel (fallback)',
+                onPressed: running ? null : _uploadFile,
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.sync_rounded),
+                label: const Text('Reload'),
+                onPressed: running ? null : _reload,
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.upload_file_rounded),
-            tooltip: 'Upload Excel (fallback)',
-            onPressed: running ? null : _uploadFile,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (running) _buildProgress(),
+              Expanded(child: _buildContent(snapshot, selected)),
+            ],
           ),
-          TextButton.icon(
-            icon: const Icon(Icons.sync_rounded),
-            label: const Text('Reload'),
-            onPressed: running ? null : _reload,
-          ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (running) _buildProgress(),
-          Expanded(child: _buildYearsAndPos()),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -192,128 +231,42 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  Widget _buildYearsAndPos() {
-    return FutureBuilder<Map<String, dynamic>>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline_rounded, size: 60, color: AppColors.error),
-                const SizedBox(height: 16),
-                Text('${snapshot.error}', style: const TextStyle(color: AppColors.error), textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                ElevatedButton(onPressed: _loadYears, child: const Text('Retry')),
-              ],
-            ),
-          );
-        }
-        final data = snapshot.data;
-        if (data == null) return const Center(child: CircularProgressIndicator());
-
-        final years = List<int>.from(data['years'] as List);
-        if (years.isEmpty) {
-          return const AppStateMessage(
-            message: 'No timeline data yet. Press Reload to load it from Google Drive.',
-            icon: Icons.timeline_rounded,
-          );
-        }
-        final selected = years.contains(_selectedYear) ? _selectedYear! : years.reduce((a, b) => a > b ? a : b);
-        final posPanel = TimelinePoPanel(
-          key: ValueKey(selected),
-          year: selected,
-          path: ['TIMELINE', '$selected'],
-        );
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth < _narrowWidth) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildYearNav(years, selected, horizontal: true),
-                  Expanded(child: posPanel),
-                ],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: _sidebarWidth, child: _buildYearNav(years, selected, horizontal: false)),
-                const VerticalDivider(width: 1, color: AppColors.outline),
-                Expanded(child: posPanel),
-              ],
-            );
-          },
-        );
-      },
-    );
+  /// The year whose PO cards are shown: the picked year, or the latest year until the user picks one.
+  int? _currentYear(List<int> years) {
+    if (years.isEmpty) return null;
+    return years.contains(_selectedYear) ? _selectedYear : years.reduce((a, b) => a > b ? a : b);
   }
 
-  /// The year list, scrolling vertically in the sidebar or horizontally in the narrow strip.
-  Widget _buildYearNav(List<int> years, int selected, {required bool horizontal}) {
-    return Container(
-      color: AppColors.surface,
-      height: horizontal ? 64 : null,
-      child: ListView(
-        scrollDirection: horizontal ? Axis.horizontal : Axis.vertical,
-        padding: horizontal ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8) : const EdgeInsets.all(12),
-        children: [
-          for (final year in years)
-            Padding(
-              padding: horizontal ? const EdgeInsets.only(right: 8) : const EdgeInsets.only(bottom: 8),
-              child: _YearItem(
-                year: year,
-                selected: year == selected,
-                onTap: () => setState(() => _selectedYear = year),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One year in the TIMELINE sidebar. The selected year is tinted and bold.
-class _YearItem extends StatelessWidget {
-  const _YearItem({required this.year, required this.selected, required this.onTap});
-
-  final int year;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? AppColors.brand.withValues(alpha: 0.1) : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.dense),
-        child: InkWell(
-          onTap: onTap,
-          hoverColor: AppColors.brand.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(AppRadius.dense),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Text(
-              '$year',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: selected ? AppColors.brand : AppColors.ink,
-              ),
-            ),
-          ),
+  Widget _buildContent(AsyncSnapshot<Map<String, dynamic>> snapshot, int? selected) {
+    if (snapshot.hasError) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline_rounded, size: 60, color: AppColors.error),
+            const SizedBox(height: 16),
+            Text('${snapshot.error}', style: const TextStyle(color: AppColors.error), textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(onPressed: _loadYears, child: const Text('Retry')),
+          ],
         ),
-      ),
+      );
+    }
+    if (snapshot.data == null) return const Center(child: CircularProgressIndicator());
+    if (selected == null) {
+      return const AppStateMessage(
+        message: 'No timeline data yet. Press Reload to load it from Google Drive.',
+        icon: Icons.timeline_rounded,
+      );
+    }
+    return TimelinePoPanel(
+      key: ValueKey(selected),
+      year: selected,
+      path: ['TIMELINE', '$selected'],
     );
   }
 }
 
-/// Shows what a manual upload would store. Save is only offered after this preview.
 class _UploadPreviewDialog extends StatelessWidget {
   const _UploadPreviewDialog({required this.preview});
 

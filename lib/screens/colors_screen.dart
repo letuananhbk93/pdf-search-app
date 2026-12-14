@@ -1,17 +1,31 @@
-import 'dart:async';
-
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';  // Import Dio service
 import '../theme/app_theme.dart';
+import '../widgets/app_side_nav.dart';
 import '../widgets/app_widgets.dart';
 import 'color_shared.dart';
-import 'color_tables_sidebar.dart';
 import 'color_upload_screen.dart';
 import 'all_colors_history_screen.dart';
+
+// Sidebar entries in tab order; the id is the table name used by the API
+const List<AppSideNavItem> _tableItems = [
+  AppSideNavItem(id: 'lacquer_fin', label: 'Lacquer FIN', icon: Icons.format_paint_rounded, group: 'Finishes'),
+  AppSideNavItem(id: 'custom_color', label: 'Custom Color', icon: Icons.palette_rounded, group: 'Finishes'),
+  AppSideNavItem(id: 'metal_fin', label: 'Metal FIN', icon: Icons.hardware_rounded, group: 'Finishes'),
+  AppSideNavItem(id: 'wood_fin', label: 'Wood FIN', icon: Icons.forest_rounded, group: 'Finishes'),
+  AppSideNavItem(
+    id: 'effect_color_swatch_statistics',
+    label: 'Effect Statistics',
+    icon: Icons.bar_chart_rounded,
+    group: 'Finishes',
+  ),
+  AppSideNavItem(id: 'thien_hong', label: 'Thien Hong', icon: Icons.storefront_rounded, group: 'Suppliers'),
+  AppSideNavItem(id: 'tam_viet', label: 'Tam Viet', icon: Icons.storefront_rounded, group: 'Suppliers'),
+  AppSideNavItem(id: 'dinh_thieu', label: 'Dinh Thieu', icon: Icons.storefront_rounded, group: 'Suppliers'),
+  AppSideNavItem(id: 'mai_home', label: 'MaiHome', icon: Icons.storefront_rounded, group: 'Suppliers'),
+];
 
 class ColorsScreen extends ConsumerStatefulWidget {
   const ColorsScreen({super.key});
@@ -25,25 +39,13 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
   static final RegExp _poPattern = RegExp(r'^PO(\d+)-(\d+)$', caseSensitive: false);
 
   // Same order as the sidebar tabs
-  static final List<String> _tableNames = [for (final tab in kColorTableTabs) tab.tableName];
+  static final List<String> _tableNames = [for (final item in _tableItems) item.id];
 
-  // Sidebar: hover on desktop, overlay on touch
-  static const double _desktopBreakpoint = 900;
-  static const double _hotZoneWidth = 14; // desktop: pointer here opens the sidebar
-  static const double _edgeSwipeWidth = 12; // touch: swipe right from here opens it; kept inside the table margin
-  static const Duration _slideDuration = Duration(milliseconds: 200);
-  static const Duration _hideDelay = Duration(milliseconds: 250);
-  static const String _pinnedPrefKey = 'color_sidebar_pinned';
 
   final ApiService _apiService = ApiService();
   int _selectedTab = 0;
   // Tabs are built on their first visit and then kept alive, so switching back does not rebuild them
   final Set<int> _visitedTabs = {0};
-  bool _sidebarOpen = false;
-  bool _pinned = false; // desktop only
-  bool? _usingMouse; // type of the last pointer seen; null until one is seen
-  Timer? _hideTimer;
-  final FocusNode _sidebarFocus = FocusNode(debugLabel: 'color-tables-sidebar');
   bool _sortAscending = false; // Default: highest No. first (descending)
   int _sortColumnIndex = 0; // Track which column is being sorted (0 = No., 5 = PO)
   // One request per table, reused on every rebuild (sorting etc.) instead of refetching
@@ -63,13 +65,6 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
     _loadAllTables();
     _fetchLastUpdateDate();
     _loadAsanaTasks();
-    _loadPinned();
-  }
-
-  Future<void> _loadPinned() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() => _pinned = prefs.getBool(_pinnedPrefKey) ?? false);
   }
 
   Future<void> _loadAsanaTasks() async {
@@ -121,8 +116,6 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
 
   @override
   void dispose() {
-    _hideTimer?.cancel();
-    _sidebarFocus.dispose();
     for (final controller in _tableScrollControllers.values) {
       controller.dispose();
     }
@@ -152,90 +145,31 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
     }
   }
 
-  // Sidebar state -------------------------------------------------------------
-
-  // Mouse layout when the last pointer was a mouse/trackpad; before any pointer, the width decides
-  bool _isMouseLayout(BuildContext context) {
-    return _usingMouse ?? MediaQuery.sizeOf(context).width >= _desktopBreakpoint;
-  }
-
-  void _onPointer(PointerEvent event) {
-    final mouse = event.kind != PointerDeviceKind.touch;
-    if (mouse != _usingMouse) setState(() => _usingMouse = mouse);
-  }
-
-  void _openSidebar() {
-    _hideTimer?.cancel();
-    setState(() => _sidebarOpen = true);
-    // Focus after the sidebar is built, so keys (arrows, Enter, Esc) reach it
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _sidebarFocus.requestFocus();
-    });
-  }
-
-  void _closeSidebar() {
-    _hideTimer?.cancel();
-    _sidebarFocus.unfocus();
-    setState(() => _sidebarOpen = false);
-  }
-
-  void _toggleSidebar() => _sidebarOpen ? _closeSidebar() : _openSidebar();
-
-  // Desktop hover: entering the hot zone or the sidebar opens it, leaving both closes it after a short delay
-  void _onSidebarPointerEnter() {
-    if (!_isMouseLayout(context)) return;
-    _hideTimer?.cancel();
-    if (!_sidebarOpen) _openSidebar();
-  }
-
-  void _onSidebarPointerExit() {
-    if (!_isMouseLayout(context) || _pinned) return;
-    _hideTimer?.cancel();
-    _hideTimer = Timer(_hideDelay, () {
-      if (mounted) setState(() => _sidebarOpen = false);
-    });
-  }
-
-  Future<void> _setPinned(bool pinned) async {
+  // Tab picked in the sidebar: shows that table (same as the old tab bar did)
+  void _selectTab(String tableName) {
     setState(() {
-      _pinned = pinned;
-      if (pinned) {
-        _hideTimer?.cancel();
-        _sidebarOpen = true;
-      }
+      _selectedTab = _tableNames.indexOf(tableName);
+      _visitedTabs.add(_selectedTab);
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_pinnedPrefKey, pinned);
-  }
-
-  void _selectTab(int index) {
-    setState(() {
-      _selectedTab = index;
-      _visitedTabs.add(index);
-      // Touch: the overlay closes after a pick. Desktop: it stays until the pointer leaves or Esc is pressed
-      if (!_isMouseLayout(context)) _sidebarOpen = false;
-    });
-    if (!_isMouseLayout(context)) _sidebarFocus.unfocus();
   }
 
   @override
   Widget build(BuildContext context) {
-    final mouseLayout = _isMouseLayout(context);
-    final pinned = mouseLayout && _pinned;
-    final sidebarVisible = pinned || _sidebarOpen;
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final sidebarWidth = mouseLayout ? kColorSidebarWidth : kColorSidebarWidth.clamp(0, screenWidth * 0.85).toDouble();
-
-    return Scaffold(
-      backgroundColor: AppColors.ivory,
-      appBar: AppBar(
-        title: TlcAppBarTitle(kColorTableTabs[_selectedTab].label, letterSpacing: 0.6),
+    return AppSideNavLayout(
+      title: 'COLOR TABLES',
+      pinStorageKey: 'color_sidebar_pinned',
+      items: _tableItems,
+      selectedId: _tableNames[_selectedTab],
+      onSelect: _selectTab,
+      footerText: _lastUpdateDate == null ? null : 'Updated: $_lastUpdateDate',
+      appBarBuilder: (context, onToggleSidebar) => AppBar(
+        title: TlcAppBarTitle(_tableItems[_selectedTab].label, letterSpacing: 0.6),
         shape: const Border(bottom: BorderSide(color: AppColors.tableBorder)),
         actions: [
           IconButton(
             icon: const Icon(Icons.view_sidebar_rounded),
             tooltip: 'Tables',
-            onPressed: pinned ? null : _toggleSidebar,
+            onPressed: onToggleSidebar,
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
@@ -322,124 +256,12 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
           ),
         ],
       ),
-      body: Listener(
-        onPointerDown: _onPointer,
-        onPointerHover: _onPointer,
-        child: Stack(
-          children: [
-            // Content: pinned on desktop, it moves right to make room for the sidebar
-            AnimatedPadding(
-              padding: EdgeInsets.only(left: pinned ? kColorSidebarWidth : 0),
-              duration: _slideDuration,
-              curve: Curves.easeOutCubic,
-              child: IndexedStack(
-                index: _selectedTab,
-                children: [
-                  for (var i = 0; i < _tableNames.length; i++)
-                    _visitedTabs.contains(i) ? _buildTab(_tableNames[i]) : const SizedBox.shrink(),
-                ],
-              ),
-            ),
-
-            // Desktop: thin hot zone on the left edge with a small handle; hover opens the sidebar
-            if (mouseLayout && !pinned)
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: _hotZoneWidth,
-                child: MouseRegion(
-                  opaque: false,
-                  onEnter: (_) => _onSidebarPointerEnter(),
-                  onExit: (_) => _onSidebarPointerExit(),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 4,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: AppColors.brand.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-            // Touch: light scrim behind the overlay sidebar; tapping it closes the sidebar
-            if (!mouseLayout)
-              Positioned.fill(
-                child: AnimatedOpacity(
-                  opacity: _sidebarOpen ? 1 : 0,
-                  duration: const Duration(milliseconds: 220),
-                  child: IgnorePointer(
-                    ignoring: !_sidebarOpen,
-                    child: GestureDetector(
-                      onTap: _closeSidebar,
-                      child: const ColoredBox(color: Color(0x40000000)),
-                    ),
-                  ),
-                ),
-              ),
-
-            // Touch: swipe right from the left edge opens the sidebar (a button also does)
-            if (!mouseLayout && !sidebarVisible)
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: _edgeSwipeWidth,
-                child: GestureDetector(
-                  onHorizontalDragEnd: (details) {
-                    if ((details.primaryVelocity ?? 0) > 300) _openSidebar();
-                  },
-                ),
-              ),
-
-            // The sidebar: slides in from the left; it overlays the content and never resizes the table
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: sidebarWidth,
-              child: AnimatedSlide(
-                offset: sidebarVisible ? Offset.zero : const Offset(-1, 0),
-                duration: _slideDuration,
-                curve: Curves.easeOutCubic,
-                child: IgnorePointer(
-                  ignoring: !sidebarVisible,
-                  child: ExcludeFocus(
-                    excluding: !sidebarVisible,
-                    child: GestureDetector(
-                      // Touch: swiping the sidebar left closes it
-                      onHorizontalDragEnd: mouseLayout
-                          ? null
-                          : (details) {
-                              if ((details.primaryVelocity ?? 0) < -300) _closeSidebar();
-                            },
-                      child: ColorTablesSidebar(
-                        isOpen: sidebarVisible,
-                        selectedIndex: _selectedTab,
-                        focusNode: _sidebarFocus,
-                        onSelect: _selectTab,
-                        onEscape: () {
-                          if (!pinned) _closeSidebar();
-                        },
-                        updatedText: _lastUpdateDate == null ? null : 'Updated: $_lastUpdateDate',
-                        pinned: mouseLayout ? _pinned : null,
-                        onPinToggle: () => _setPinned(!_pinned),
-                        onPointerEnter: _onSidebarPointerEnter,
-                        onPointerExit: _onSidebarPointerExit,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+      body: IndexedStack(
+        index: _selectedTab,
+        children: [
+          for (var i = 0; i < _tableNames.length; i++)
+            _visitedTabs.contains(i) ? _buildTab(_tableNames[i]) : const SizedBox.shrink(),
+        ],
       ),
     );
   }
