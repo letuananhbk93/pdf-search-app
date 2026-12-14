@@ -62,18 +62,18 @@ class TimelineBody extends StatelessWidget {
   }
 }
 
-/// Screen 2: PO cards for one year.
-class TimelinePoScreen extends StatefulWidget {
-  const TimelinePoScreen({super.key, required this.year, required this.path});
+/// PO cards for one year. Shown in the content area beside the year sidebar on TIMELINE.
+class TimelinePoPanel extends StatefulWidget {
+  const TimelinePoPanel({super.key, required this.year, required this.path});
 
   final int year;
   final List<String> path;
 
   @override
-  State<TimelinePoScreen> createState() => _TimelinePoScreenState();
+  State<TimelinePoPanel> createState() => _TimelinePoPanelState();
 }
 
-class _TimelinePoScreenState extends State<TimelinePoScreen> {
+class _TimelinePoPanelState extends State<TimelinePoPanel> {
   final TimelineService _service = TimelineService();
   late Future<Map<String, dynamic>> _future = _service.fetchPos(widget.year);
 
@@ -81,71 +81,68 @@ class _TimelinePoScreenState extends State<TimelinePoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: buildTimelineAppBar(),
-      body: TimelineBody(
-        path: widget.path,
-        future: _future,
-        onRetry: _retry,
-        builder: (context, data) {
-          final pos = List<Map<String, dynamic>>.from(data['pos'] as List);
-          if (pos.isEmpty) {
-            return AppStateMessage(message: 'No POs for ${widget.year}', icon: Icons.inbox_rounded);
-          }
-          return Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.push(
+    return TimelineBody(
+      path: widget.path,
+      future: _future,
+      onRetry: _retry,
+      builder: (context, data) {
+        final pos = List<Map<String, dynamic>>.from(data['pos'] as List);
+        if (pos.isEmpty) {
+          return AppStateMessage(message: 'No POs for ${widget.year}', icon: Icons.inbox_rounded);
+        }
+        return Column(
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: ElevatedButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => YearIncompleteColorsScreen(
+                        year: widget.year,
+                        path: [...widget.path, 'CUSTOM COLOR'],
+                      ),
+                    ),
+                  ),
+                  child: const Text('CUSTOM COLOR'),
+                ),
+              ),
+            ),
+            Expanded(
+              child: GridView.builder(
+                padding: const EdgeInsets.all(16),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 260,
+                  mainAxisExtent: 150,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                ),
+                itemCount: pos.length,
+                itemBuilder: (context, index) {
+                  final po = pos[index];
+                  final poLabel = 'PO${po['po_no']}';
+                  return TimelineProgressCard(
+                    title: poLabel,
+                    pct: (po['pct'] as num).toDouble(),
+                    subtitle: 'Finished: ${(po['finished_qty'] as num).round()}/${(po['qty'] as num).round()} pcs',
+                    onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => YearIncompleteColorsScreen(
-                          year: widget.year,
-                          path: [...widget.path, 'CUSTOM COLOR'],
+                        builder: (_) => TimelineSupplierScreen(
+                          poKey: po['po_key'] as String,
+                          path: [...widget.path, poLabel],
                         ),
                       ),
                     ),
-                    child: const Text('CUSTOM COLOR'),
-                  ),
-                ),
+                  );
+                },
               ),
-              Expanded(
-                child: GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 260,
-                    mainAxisExtent: 150,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemCount: pos.length,
-                  itemBuilder: (context, index) {
-                    final po = pos[index];
-                    final poLabel = 'PO${po['po_no']}';
-                    return TimelineProgressCard(
-                      title: poLabel,
-                      pct: (po['pct'] as num).toDouble(),
-                      subtitle: 'Finished: ${(po['finished_qty'] as num).round()}/${(po['qty'] as num).round()} pcs',
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => TimelineSupplierScreen(
-                            poKey: po['po_key'] as String,
-                            path: [...widget.path, poLabel],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

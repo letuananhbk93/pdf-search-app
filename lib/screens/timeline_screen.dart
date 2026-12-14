@@ -9,7 +9,8 @@ import '../widgets/timeline_widgets.dart';
 import 'projects_screen.dart' show ProcessSearchDelegate;
 import 'timeline_detail_screens.dart';
 
-/// Screen 1: TIMELINE. Year buttons, Reload from Google Drive, and the manual upload fallback.
+/// TIMELINE. Year sidebar on the left with the selected year's PO cards beside it, Reload from Google Drive,
+/// and the manual upload fallback.
 class TimelineScreen extends StatefulWidget {
   const TimelineScreen({super.key});
 
@@ -18,10 +19,16 @@ class TimelineScreen extends StatefulWidget {
 }
 
 class _TimelineScreenState extends State<TimelineScreen> {
+  /// Below this width the year list becomes a horizontal strip above the PO cards.
+  static const double _narrowWidth = 600;
+  static const double _sidebarWidth = 160;
+
   final TimelineService _service = TimelineService();
   late Future<Map<String, dynamic>> _future = _service.fetchYears();
   Map<String, dynamic>? _status;
   Timer? _poller;
+  /// Year whose PO cards are shown. Null until the user picks one, which means the latest year.
+  int? _selectedYear;
 
   @override
   void initState() {
@@ -163,14 +170,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (running) _buildProgress(),
-          Expanded(
-            child: TimelineBody(
-              path: const ['TIMELINE'],
-              future: _future,
-              onRetry: _loadYears,
-              builder: _buildYears,
-            ),
-          ),
+          Expanded(child: _buildYearsAndPos()),
         ],
       ),
     );
@@ -192,32 +192,123 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  Widget _buildYears(BuildContext context, Map<String, dynamic> data) {
-    final years = List<int>.from(data['years'] as List);
-    if (years.isEmpty) {
-      return const AppStateMessage(
-        message: 'No timeline data yet. Press Reload to load it from Google Drive.',
-        icon: Icons.timeline_rounded,
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        for (final year in years)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+  Widget _buildYearsAndPos() {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline_rounded, size: 60, color: AppColors.error),
+                const SizedBox(height: 16),
+                Text('${snapshot.error}', style: const TextStyle(color: AppColors.error), textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                ElevatedButton(onPressed: _loadYears, child: const Text('Retry')),
+              ],
+            ),
+          );
+        }
+        final data = snapshot.data;
+        if (data == null) return const Center(child: CircularProgressIndicator());
+
+        final years = List<int>.from(data['years'] as List);
+        if (years.isEmpty) {
+          return const AppStateMessage(
+            message: 'No timeline data yet. Press Reload to load it from Google Drive.',
+            icon: Icons.timeline_rounded,
+          );
+        }
+        final selected = years.contains(_selectedYear) ? _selectedYear! : years.reduce((a, b) => a > b ? a : b);
+        final posPanel = TimelinePoPanel(
+          key: ValueKey(selected),
+          year: selected,
+          path: ['TIMELINE', '$selected'],
+        );
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < _narrowWidth) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildYearNav(years, selected, horizontal: true),
+                  Expanded(child: posPanel),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: _sidebarWidth, child: _buildYearNav(years, selected, horizontal: false)),
+                const VerticalDivider(width: 1, color: AppColors.outline),
+                Expanded(child: posPanel),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// The year list, scrolling vertically in the sidebar or horizontally in the narrow strip.
+  Widget _buildYearNav(List<int> years, int selected, {required bool horizontal}) {
+    return Container(
+      color: AppColors.surface,
+      height: horizontal ? 64 : null,
+      child: ListView(
+        scrollDirection: horizontal ? Axis.horizontal : Axis.vertical,
+        padding: horizontal ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8) : const EdgeInsets.all(12),
+        children: [
+          for (final year in years)
+            Padding(
+              padding: horizontal ? const EdgeInsets.only(right: 8) : const EdgeInsets.only(bottom: 8),
+              child: _YearItem(
+                year: year,
+                selected: year == selected,
+                onTap: () => setState(() => _selectedYear = year),
               ),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => TimelinePoScreen(year: year, path: ['TIMELINE', '$year'])),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One year in the TIMELINE sidebar. The selected year is tinted and bold.
+class _YearItem extends StatelessWidget {
+  const _YearItem({required this.year, required this.selected, required this.onTap});
+
+  final int year;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.brand.withValues(alpha: 0.1) : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.dense),
+        child: InkWell(
+          onTap: onTap,
+          hoverColor: AppColors.brand.withValues(alpha: 0.04),
+          borderRadius: BorderRadius.circular(AppRadius.dense),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(
+              '$year',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: selected ? AppColors.brand : AppColors.ink,
               ),
-              child: Text('$year'),
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }
