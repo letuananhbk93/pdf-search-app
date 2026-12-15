@@ -567,22 +567,34 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
                   child: Scrollbar(
                     controller: _verticalScroll,
                     thumbVisibility: true,
-                    child: SingleChildScrollView(
-                      controller: _verticalScroll,
-                      child: Scrollbar(
+                    child: Scrollbar(
+                      controller: _horizontalScroll,
+                      thumbVisibility: true,
+                      // The header and the rows share one horizontal scroll, so they always line up.
+                      child: SingleChildScrollView(
                         controller: _horizontalScroll,
-                        thumbVisibility: true,
-                        child: SingleChildScrollView(
-                          controller: _horizontalScroll,
-                          scrollDirection: Axis.horizontal,
-                          child: Column(
-                            children: [
-                              _headerRow(columns),
-                              for (final index in order)
-                                if (_isNote(products[index]))
-                                  _noteRow(products[index], tableWidth)
-                                else
-                                  _productRow(index, products[index], columns, stagePosition, zebraRows.contains(index), zebraColumns, planColours),
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: tableWidth,
+                          child: CustomScrollView(
+                            controller: _verticalScroll,
+                            slivers: [
+                              SliverPersistentHeader(
+                                pinned: true,
+                                delegate: _PinnedHeaderDelegate(
+                                  extent: _headerHeight + 1,
+                                  child: _headerRow(columns),
+                                ),
+                              ),
+                              SliverList.builder(
+                                itemCount: order.length,
+                                itemBuilder: (context, position) {
+                                  final index = order[position];
+                                  final product = products[index];
+                                  if (_isNote(product)) return _noteRow(product, tableWidth);
+                                  return _productRow(index, product, columns, stagePosition, zebraRows.contains(index), zebraColumns, planColours);
+                                },
+                              ),
                             ],
                           ),
                         ),
@@ -591,6 +603,7 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
                   ),
                 ),
               ),
+
             ],
           );
         },
@@ -1186,6 +1199,34 @@ class _ScheduleTableState extends State<ScheduleTable> {
       ),
     );
   }
+}
+
+class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _PinnedHeaderDelegate({required this.extent, required this.child});
+
+  final double extent;
+  final Widget child;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  /// Opaque, so the rows scrolling underneath do not show through; the 1 px rule closes the header off from the rows.
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(bottom: BorderSide(color: AppColors.tableBorder)),
+      ),
+      child: child,
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PinnedHeaderDelegate oldDelegate) => true;
 }
 
 class _TableColumn {

@@ -2,13 +2,14 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../services/timeline_search.dart';
 import '../services/timeline_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_side_nav.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/timeline_widgets.dart';
-import 'projects_screen.dart' show ProcessSearchDelegate;
 import 'timeline_detail_screens.dart';
+import 'timeline_search_delegate.dart';
 
 /// TIMELINE. Year sidebar (same pattern as COLOR TABLES) with the selected year's PO cards in the content,
 /// Reload from Google Drive, and the manual upload fallback.
@@ -40,7 +41,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
     super.dispose();
   }
 
-  void _loadYears() => setState(() => _future = _service.fetchYears());
+  /// Also runs after a sync and an upload, so the search index is rebuilt from the new data on its next use.
+  void _loadYears() {
+    TimelineSearchIndex.invalidate();
+    setState(() => _future = _service.fetchYears());
+  }
 
   Future<void> _refreshStatus() async {
     final Map<String, dynamic> status;
@@ -182,24 +187,45 @@ class _TimelineScreenState extends State<TimelineScreen> {
             shape: const Border(bottom: BorderSide(color: AppColors.tableBorder)),
             actions: [
               IconButton(
-                icon: const Icon(Icons.view_sidebar_rounded),
-                tooltip: 'Years',
+                icon: const Icon(Icons.calendar_month_rounded),
+                tooltip: 'Year',
                 onPressed: onToggleSidebar,
               ),
-              IconButton(
-                icon: const Icon(Icons.search_rounded),
-                tooltip: 'Search',
-                onPressed: () => showSearch(context: context, delegate: ProcessSearchDelegate()),
-              ),
-              IconButton(
-                icon: const Icon(Icons.upload_file_rounded),
-                tooltip: 'Upload Excel (fallback)',
-                onPressed: running ? null : _uploadFile,
-              ),
-              TextButton.icon(
-                icon: const Icon(Icons.sync_rounded),
-                label: const Text('Reload'),
-                onPressed: running ? null : _reload,
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.menu),
+                tooltip: 'Menu',
+                elevation: 6,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                onSelected: (String choice) {
+                  switch (choice) {
+                    case 'search':
+                      showSearch(context: context, delegate: TimelineSearchDelegate());
+                    case 'upload':
+                      _uploadFile();
+                    case 'reload':
+                      _reload();
+                  }
+                },
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                  _timelineMenuItem(
+                    value: 'search',
+                    icon: Icons.search_rounded,
+                    label: 'Search',
+                  ),
+                  _timelineMenuItem(
+                    value: 'upload',
+                    icon: Icons.upload_file_rounded,
+                    label: 'Upload Excel (fallback)',
+                    enabled: !running,
+                  ),
+                  _timelineMenuItem(
+                    value: 'reload',
+                    icon: Icons.sync_rounded,
+                    label: 'Reload',
+                    enabled: !running,
+                    busy: running,
+                  ),
+                ],
               ),
             ],
           ),
@@ -212,6 +238,31 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ),
         );
       },
+    );
+  }
+
+  /// One row of the top bar menu: a rounded icon and a label, 48 px high. busy replaces the icon with a spinner.
+  PopupMenuItem<String> _timelineMenuItem({
+    required String value,
+    required IconData icon,
+    required String label,
+    bool enabled = true,
+    bool busy = false,
+  }) {
+    return PopupMenuItem<String>(
+      value: value,
+      enabled: enabled,
+      height: 48,
+      child: Row(
+        children: [
+          if (busy)
+            const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+          else
+            Icon(icon, color: AppColors.muted),
+          const SizedBox(width: 12),
+          Text(label),
+        ],
+      ),
     );
   }
 
