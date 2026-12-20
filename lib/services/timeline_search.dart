@@ -36,9 +36,15 @@ class TimelineSearchRow {
     required this.poLabel,
     required this.supplierId,
     required this.supplierName,
-    required List<String> cells,
-  }) : cells = cells.where((cell) => cell.trim().isNotEmpty).toList() {
-    _searchText = [poKey, supplierName, ...this.cells].map(normalizeSearchText).join(' | ');
+    required this.headers,
+    required this.cells,
+    required this.pct,
+    required this.productIndex,
+  }) {
+    _searchText = [poKey, supplierName, ...cells]
+        .where((cell) => cell.trim().isNotEmpty)
+        .map(normalizeSearchText)
+        .join(' | ');
   }
 
   final int year;
@@ -47,13 +53,27 @@ class TimelineSearchRow {
   final String poLabel;
   final int supplierId;
   final String supplierName;
-  /// Every non-empty cell of the row, as the sheet shows it
+  /// Column headers of the supplier sheet, in the same order as cells
+  final List<String> headers;
+  /// Every cell of the row, aligned with headers
   final List<String> cells;
+  /// Completion of the row, 0 to 100
+  final double pct;
+  /// Index of the row in the supplier's product list, used to highlight it on the supplier table
+  final int productIndex;
 
   late final String _searchText;
 
   bool matches(String normalizedQuery) => _searchText.contains(normalizedQuery);
+
+  /// The cell under a header (case and spaces ignored), or '' when the sheet has no such column
+  String field(String header) {
+    final wanted = header.trim().toUpperCase();
+    final column = headers.indexWhere((h) => h.trim().toUpperCase() == wanted);
+    return column < 0 || column >= cells.length ? '' : cells[column];
+  }
 }
+
 
 /// Every product row in every year, rebuilt whenever the data changes.
 class TimelineSearchIndex {
@@ -115,20 +135,28 @@ class TimelineSearchIndex {
     ];
 
     final sheets = await _inBatches([for (final supplier in suppliers) () => service.fetchSupplier(supplier.id)]);
-    final rows = [
-      for (var i = 0; i < suppliers.length; i++)
-        for (final product in List<Map<String, dynamic>>.from(sheets[i]['products'] as List))
-          // Note rows (is_comment) are not products
-          if (product['is_comment'] != true)
-            TimelineSearchRow(
-              year: suppliers[i].po.year,
-              poKey: suppliers[i].po.poKey,
-              poLabel: suppliers[i].po.poLabel,
-              supplierId: suppliers[i].id,
-              supplierName: suppliers[i].name,
-              cells: [for (final cell in product['cells'] as List) '$cell'],
-            ),
-    ];
+    final rows = <TimelineSearchRow>[];
+    for (var i = 0; i < suppliers.length; i++) {
+      final supplier = suppliers[i];
+      final headers = [for (final header in sheets[i]['headers'] as List) '$header'];
+      final products = List<Map<String, dynamic>>.from(sheets[i]['products'] as List);
+      for (var p = 0; p < products.length; p++) {
+        final product = products[p];
+        // Note rows (is_comment) are not products
+        if (product['is_comment'] == true) continue;
+        rows.add(TimelineSearchRow(
+          year: supplier.po.year,
+          poKey: supplier.po.poKey,
+          poLabel: supplier.po.poLabel,
+          supplierId: supplier.id,
+          supplierName: supplier.name,
+          headers: headers,
+          cells: [for (final cell in product['cells'] as List) '$cell'],
+          pct: (product['pct'] as num).toDouble(),
+          productIndex: p,
+        ));
+      }
+    }
     return TimelineSearchIndex(lastUpdated: lastUpdated, rows: rows);
   }
 

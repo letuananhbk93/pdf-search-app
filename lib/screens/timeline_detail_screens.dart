@@ -261,40 +261,52 @@ class _TimelineSupplierScreenState extends State<TimelineSupplierScreen> {
           }
           return Column(
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ElevatedButton(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PoIncompleteColorsScreen(
-                              poKey: widget.poKey,
-                              path: [...widget.path, 'CUSTOM COLOR'],
+              // One line on every width: each button takes a third and shrinks its text to fit
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => PoIncompleteColorsScreen(
+                                poKey: widget.poKey,
+                                path: [...widget.path, 'CUSTOM COLOR'],
+                              ),
                             ),
                           ),
-                        ),
-                        child: const Text('CUSTOM COLOR'),
-                      ),
-                      ElevatedButton(
-                        onPressed: () => _showPoDashboard(context, suppliers),
-                        child: const Text('OVERVIEW'),
-                      ),
-                      Tooltip(
-                        message: driveLink.isEmpty ? 'No Google Drive file for this PO' : 'Open in Google Drive',
-                        child: OutlinedButton(
-                          onPressed: driveLink.isEmpty ? null : () => _openDriveSheet(driveLink),
-                          child: const Text('GG SHEET'),
+                          child: const Text('CUSTOM COLOR'),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ElevatedButton(
+                          onPressed: () => _showPoDashboard(context, suppliers),
+                          child: const Text('OVERVIEW'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Tooltip(
+                          message: driveLink.isEmpty ? 'No Google Drive file for this PO' : 'Open in Google Drive',
+                          child: OutlinedButton(
+                            onPressed: driveLink.isEmpty ? null : () => _openDriveSheet(driveLink),
+                            child: const Text('GG SHEET'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -348,11 +360,19 @@ class SupplierSchedule {
 /// colours from the sheet. Tap a header to sort by it, double tap to hide it, right-click or hold a header for
 /// 2 seconds to unhide.
 class TimelineTableScreen extends StatefulWidget {
-  const TimelineTableScreen({super.key, required this.supplierId, required this.path, this.forManager = false});
+  const TimelineTableScreen({
+    super.key,
+    required this.supplierId,
+    required this.path,
+    this.forManager = false,
+    this.highlightProduct,
+  });
 
   final int supplierId;
   final List<String> path;
   final bool forManager;
+  /// Index in the supplier's product list of the row to highlight (set by a TIMELINE search result)
+  final int? highlightProduct;
 
   @override
   State<TimelineTableScreen> createState() => _TimelineTableScreenState();
@@ -387,6 +407,8 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
   Timer? _holdTimer;
   // Set when a hold opened the restore dialog, so the tap that ends the hold does not also sort
   bool _holdFired = false;
+  final GlobalKey _highlightKey = GlobalKey();
+  bool _scrolledToHighlight = false;
 
   @override
   void dispose() {
@@ -395,6 +417,17 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
     _verticalScroll.dispose();
     super.dispose();
   }
+
+  /// Jumps near the highlighted row (rows are built lazily), then lets ensureVisible settle it on screen.
+  void _scrollToHighlight(int position) {
+    if (!mounted || !_verticalScroll.hasClients) return;
+    _verticalScroll.jumpTo((_headerHeight + 1 + position * _rowHeight).clamp(0.0, _verticalScroll.position.maxScrollExtent));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final highlighted = _highlightKey.currentContext;
+      if (highlighted != null) Scrollable.ensureVisible(highlighted, alignment: 0.3);
+    });
+  }
+
 
   void _retry() => setState(() => _future = _service.fetchSupplier(widget.supplierId));
 
@@ -504,27 +537,18 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
             for (var c = noPosition < 0 ? 0 : noPosition; c <= (progressPosition < 0 ? columns.length - 1 : progressPosition); c++) c,
           };
 
+          final highlightPosition = order.indexOf(widget.highlightProduct ?? -1);
+          if (highlightPosition >= 0 && !_scrolledToHighlight) {
+            _scrolledToHighlight = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToHighlight(highlightPosition));
+          }
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Wrap(
+                alignment: WrapAlignment.end,
                 children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                      child: Text(
-                        widget.forManager
-                            ? 'Cells show the colours from the sheet. Block 3 is light blue. '
-                                'Tap a header to sort (tap again to undo), double tap to hide, '
-                                'right-click or hold a header 2 seconds to unhide. Tap a row to show its full text.'
-                            : 'Yellow cells: stage completed. Blue rows are notes (no QTY), not products. '
-                                'Tap a header to sort (tap again to undo), double tap to hide, '
-                                'right-click or hold a header 2 seconds to unhide. Tap a row to show its full text.',
-                        style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                      ),
-                    ),
-                  ),
                   if (showManagerButton)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(8, 4, 16, 8),
@@ -591,10 +615,18 @@ class _TimelineTableScreenState extends State<TimelineTableScreen> {
                                 itemBuilder: (context, position) {
                                   final index = order[position];
                                   final product = products[index];
-                                  if (_isNote(product)) return _noteRow(product, tableWidth);
-                                  return _productRow(index, product, columns, stagePosition, zebraRows.contains(index), zebraColumns, planColours);
+                                  final row = _isNote(product)
+                                      ? _noteRow(product, tableWidth)
+                                      : _productRow(index, product, columns, stagePosition, zebraRows.contains(index), zebraColumns, planColours);
+                                  if (index != widget.highlightProduct) return row;
+                                  return Container(
+                                    key: _highlightKey,
+                                    foregroundDecoration: BoxDecoration(border: Border.all(color: AppColors.brand, width: 2)),
+                                    child: row,
+                                  );
                                 },
                               ),
+
                             ],
                           ),
                         ),
