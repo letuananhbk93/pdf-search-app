@@ -19,6 +19,8 @@ dependencies:
   shared_preferences: ^2.3.3
   path_provider: ^2.1.5
   web: ^1.1.1
+  archive: ^4.0.7
+  xml: ^6.6.1
 
 dev_dependencies:
   flutter_test:
