@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../models/app_background_slot.dart';
+import '../widgets/screen_background.dart';
 import '../services/timeline_search.dart';
 import '../services/timeline_service.dart';
 import '../theme/app_theme.dart';
@@ -229,12 +231,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ),
             ],
           ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (running) _buildProgress(),
-              Expanded(child: _buildContent(snapshot, selected)),
-            ],
+          body: ScreenBackground(
+            slot: AppBackgroundSlot.timelineForYear(selected),
+            child: ScreenContentPanel(
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (running) _buildProgress(),
+                  Expanded(child: _buildContent(snapshot, selected)),
+                ],
+              ),
+            ),
           ),
         );
       },

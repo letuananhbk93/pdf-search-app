@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../models/app_background_slot.dart';
+import '../widgets/screen_background.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
@@ -315,24 +317,26 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSearchField(),
-            if (_suggestions.isNotEmpty) _buildSuggestions(),
-            if (_types.length > 1) ...[
+      body: ScreenBackground(
+        slot: AppBackgroundSlot.qcChecksheet,
+        child: ScreenContentPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSearchField(),
+              if (_suggestions.isNotEmpty) _buildSuggestions(),
+              if (_types.length > 1) ...[
+                const SizedBox(height: 12),
+                _buildTypeButtons(),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(_error!, style: const TextStyle(color: AppColors.error)),
+              ],
               const SizedBox(height: 12),
-              _buildTypeButtons(),
+              Expanded(child: _buildBody()),
             ],
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: AppColors.error)),
-            ],
-            const SizedBox(height: 12),
-            Expanded(child: _buildBody()),
-          ],
+          ),
         ),
       ),
     );

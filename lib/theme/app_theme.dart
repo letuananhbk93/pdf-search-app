@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 
+/// Set to false to turn the frosted-glass popups off (solid white dialogs, no BackdropFilter).
+const bool kGlassDialogsEnabled = true;
+
+/// Black scrim over every screen background image. Tune between 0.06 and 0.10.
+const double kBackgroundScrimOpacity = 0.08;
+
 /// Brand colours shared by the theme and the few screens that need them directly.
 class AppColors {
   const AppColors._();
@@ -18,6 +24,8 @@ class AppColors {
 
   // Colour tables: ivory and lacquer red
   static const Color ivory = Color(0xFFFAF7F4);
+  // White at 90%: the surface behind data on screens that have a background image
+  static const Color contentSurface = Color(0xE6FFFFFF);
   static const Color tableBorder = Color(0xFFEAE2DA);
   static const Color rowDivider = Color(0xFFEADFD6);
   static const Color headerFill = Color(0xFFEFE3DA);

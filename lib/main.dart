@@ -11,9 +11,13 @@ import 'screens/qc_standards_screen.dart';
 import 'screens/about_lacquer_screen.dart';
 import 'screens/other_lacquer_documents.dart';
 import 'theme/app_theme.dart';
+import 'services/background_service.dart';
 
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Saved custom backgrounds load in the background. The first frame uses the default images meanwhile.
+  BackgroundService.instance.loadSaved();
   runApp(const ProviderScope(child: MyApp()));
 }
 

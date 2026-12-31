@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
+import '../models/app_background_slot.dart';
+import '../widgets/screen_background.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
@@ -171,99 +173,101 @@ class _LogoSearchScreenState extends ConsumerState<LogoSearchScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            TextField(
-              controller: _controller,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _search(),
-              decoration: InputDecoration(
-                labelText: 'Enter item main color',
-                hintText: 'Example: SS YELLOW',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _controller.clear();
-                    _search();
-                  },
+      body: ScreenBackground(
+        slot: AppBackgroundSlot.logoLamp,
+        child: ScreenContentPanel(
+          child: Column(
+            children: [
+              TextField(
+                controller: _controller,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _search(),
+                decoration: InputDecoration(
+                  labelText: 'Enter item main color',
+                  hintText: 'Example: SS YELLOW',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _controller.clear();
+                      _search();
+                    },
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _isLoading ? null : _search,
-                icon: const Icon(Icons.search),
-                label: const Text('Search Logo Color'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.all(16.0),
-                child: CircularProgressIndicator(),
-              )
-            else if (_error != null)
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  children: [
-                    const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
-                    const SizedBox(height: 8),
-                    Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.error)),
-                    const SizedBox(height: 8),
-                    ElevatedButton(onPressed: _hasSearched ? _search : _loadAll, child: const Text('Retry')),
-                  ],
-                ),
-              )
-            else if (displayed.isEmpty)
-              AppStateMessage(
-                message: _hasSearched ? 'No logo color found for "${_controller.text.trim()}".' : 'No logo color data available.',
-                icon: Icons.search_off_rounded,
-              )
-            else ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4.0),
-                child: Text(
-                  _hasSearched ? 'Results (${displayed.length})' : 'All mappings (${displayed.length})',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _isLoading ? null : _search,
+                  icon: const Icon(Icons.search),
+                  label: const Text('Search Logo Color'),
                 ),
               ),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: displayed.length,
-                  itemBuilder: (context, index) {
-                    final item = displayed[index];
-                    final mainColor = (item['main_color'] ?? item['name'] ?? '').toString();
-                    final logoColor = (item['logo_color'] ?? '').toString();
-                    return Card(
-                      clipBehavior: Clip.antiAlias,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      child: ListTile(
-                        hoverColor: AppColors.brand.withValues(alpha: 0.04),
-                        leading: const Icon(Icons.branding_watermark, color: AppColors.brand),
-                        title: Text(mainColor, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('Logo: $logoColor'),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.brand.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(AppRadius.dense),
+              const SizedBox(height: 12),
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(16.0),
+                  child: CircularProgressIndicator(),
+                )
+              else if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.error),
+                      const SizedBox(height: 8),
+                      Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.error)),
+                      const SizedBox(height: 8),
+                      ElevatedButton(onPressed: _hasSearched ? _search : _loadAll, child: const Text('Retry')),
+                    ],
+                  ),
+                )
+              else if (displayed.isEmpty)
+                AppStateMessage(
+                  message: _hasSearched ? 'No logo color found for "${_controller.text.trim()}".' : 'No logo color data available.',
+                  icon: Icons.search_off_rounded,
+                )
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                  child: Text(
+                    _hasSearched ? 'Results (${displayed.length})' : 'All mappings (${displayed.length})',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: displayed.length,
+                    itemBuilder: (context, index) {
+                      final item = displayed[index];
+                      final mainColor = (item['main_color'] ?? item['name'] ?? '').toString();
+                      final logoColor = (item['logo_color'] ?? '').toString();
+                      return Card(
+                        clipBehavior: Clip.antiAlias,
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        child: ListTile(
+                          hoverColor: AppColors.brand.withValues(alpha: 0.04),
+                          leading: const Icon(Icons.branding_watermark, color: AppColors.brand),
+                          title: Text(mainColor, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text('Logo: $logoColor'),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.brand.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(AppRadius.dense),
+                            ),
+                            child: Text(logoColor, style: const TextStyle(fontWeight: FontWeight.w500)),
                           ),
-                          child: Text(logoColor, style: const TextStyle(fontWeight: FontWeight.w500)),
+                          onTap: () => _showDetailDialog(context, item),
                         ),
-                        onTap: () => _showDetailDialog(context, item),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

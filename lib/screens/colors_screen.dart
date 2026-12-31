@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../models/app_background_slot.dart';
+import '../widgets/screen_background.dart';
 import '../services/api_service.dart';  // Import Dio service
 import '../theme/app_theme.dart';
 import '../widgets/app_side_nav.dart';
@@ -256,12 +258,18 @@ class _ColorsScreenState extends ConsumerState<ColorsScreen> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedTab,
-        children: [
-          for (var i = 0; i < _tableNames.length; i++)
-            _visitedTabs.contains(i) ? _buildTab(_tableNames[i]) : const SizedBox.shrink(),
-        ],
+      body: ScreenBackground(
+        slot: AppBackgroundSlot.colorTable,
+        child: ScreenContentPanel(
+          padding: EdgeInsets.zero,
+          child: IndexedStack(
+            index: _selectedTab,
+            children: [
+              for (var i = 0; i < _tableNames.length; i++)
+                _visitedTabs.contains(i) ? _buildTab(_tableNames[i]) : const SizedBox.shrink(),
+            ],
+          ),
+        ),
       ),
     );
   }

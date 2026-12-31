@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/app_background_slot.dart';
+import '../widgets/screen_background.dart';
 import '../providers/search_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
@@ -153,143 +155,145 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            AppSearchField(
-              controller: _searchController,
-              hintText: 'Nhập từ khóa tìm bản vẽ...',
-              onSubmitted: (value) => _performSearch(),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _performSearch,
-              child: const Text('Tìm Kiếm'),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: searchState.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : searchState.error != null
-                      ? AppStateMessage(
-                          message: 'Lỗi: ${searchState.error}',
-                          icon: Icons.error_outline_rounded,
-                          isError: true,
-                        )
-                      : searchState.results.isEmpty
-                          ? const AppStateMessage(
-                              message: 'Chưa có kết quả. Hãy tìm kiếm!',
-                              icon: Icons.search_off_rounded,
-                            )
-                          : ListView.builder(
-                              itemCount: searchState.results.length,
-                              itemBuilder: (context, index) {
-                                final result = searchState.results[index];
-                                print('UI rendering - Filename: ${result.filename}, ThumbnailURL: ${result.thumbnailUrl}');
-                                return Card(
-                                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: InkWell(
-                                    hoverColor: AppColors.brand.withValues(alpha: 0.04),
-                                    onTap: () async {
-                                      if (result.url.isEmpty) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(content: Text('URL PDF không hợp lệ!')),
-                                        );
-                                        return;
-                                      }
-                                      // Navigate immediately without waiting
-                                      await Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => PdfViewerScreen(
-                                            pdfUrl: result.url,
-                                            filename: result.filename,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(12.0),
-                                      child: Row(
-                                        children: [
-                                          SizedBox(
-                                            width: 50,
-                                            height: 50,
-                                            child: result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty
-                                                ? ClipRRect(
-                                                    borderRadius: BorderRadius.circular(AppRadius.dense),
-                                                    child: Image.network(
-                                                      result.thumbnailUrl!,
-                                                      width: 50,
-                                                      height: 50,
-                                                      fit: BoxFit.cover,
-                                                      errorBuilder: (context, error, stackTrace) {
-                                                        print('Error loading thumbnail: $error');
-                                                        print('Thumbnail URL was: ${result.thumbnailUrl}');
-                                                        return Container(
-                                                          decoration: BoxDecoration(
-                                                            color: AppColors.placeholder,
-                                                            borderRadius: BorderRadius.circular(AppRadius.dense),
-                                                          ),
-                                                          child: const Icon(
-                                                            Icons.picture_as_pdf,
-                                                            color: AppColors.brand,
-                                                            size: 30,
-                                                          ),
-                                                        );
-                                                      },
-                                                      loadingBuilder: (context, child, loadingProgress) {
-                                                        if (loadingProgress == null) {
-                                                          print('Thumbnail loaded successfully: ${result.thumbnailUrl}');
-                                                          return child;
-                                                        }
-                                                        return Container(
-                                                          decoration: BoxDecoration(
-                                                            color: AppColors.placeholder,
-                                                            borderRadius: BorderRadius.circular(AppRadius.dense),
-                                                          ),
-                                                          child: const Center(
-                                                            child: SizedBox(
-                                                              width: 20,
-                                                              height: 20,
-                                                              child: CircularProgressIndicator(strokeWidth: 2),
-                                                            ),
-                                                          ),
-                                                        );
-                                                      },
-                                                    ),
-                                                  )
-                                                : Container(
-                                                    decoration: BoxDecoration(
-                                                      color: AppColors.placeholder,
-                                                      borderRadius: BorderRadius.circular(AppRadius.dense),
-                                                    ),
-                                                    child: const Icon(
-                                                      Icons.picture_as_pdf,
-                                                      color: AppColors.brand,
-                                                      size: 30,
-                                                    ),
-                                                  ),
-                                          ),
-                                          const SizedBox(width: 16),
-                                          Expanded(
-                                            child: Text(
-                                              result.filename,
-                                              style: const TextStyle(fontSize: 16),
+      body: ScreenBackground(
+        slot: AppBackgroundSlot.drawing,
+        child: ScreenContentPanel(
+          child: Column(
+            children: [
+              AppSearchField(
+                controller: _searchController,
+                hintText: 'Nhập từ khóa tìm bản vẽ...',
+                onSubmitted: (value) => _performSearch(),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _performSearch,
+                child: const Text('Tìm Kiếm'),
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: searchState.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : searchState.error != null
+                        ? AppStateMessage(
+                            message: 'Lỗi: ${searchState.error}',
+                            icon: Icons.error_outline_rounded,
+                            isError: true,
+                          )
+                        : searchState.results.isEmpty
+                            ? const AppStateMessage(
+                                message: 'Chưa có kết quả. Hãy tìm kiếm!',
+                                icon: Icons.search_off_rounded,
+                              )
+                            : ListView.builder(
+                                itemCount: searchState.results.length,
+                                itemBuilder: (context, index) {
+                                  final result = searchState.results[index];
+                                  print('UI rendering - Filename: ${result.filename}, ThumbnailURL: ${result.thumbnailUrl}');
+                                  return Card(
+                                    margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      hoverColor: AppColors.brand.withValues(alpha: 0.04),
+                                      onTap: () async {
+                                        if (result.url.isEmpty) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(content: Text('URL PDF không hợp lệ!')),
+                                          );
+                                          return;
+                                        }
+                                        // Navigate immediately without waiting
+                                        await Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => PdfViewerScreen(
+                                              pdfUrl: result.url,
+                                              filename: result.filename,
                                             ),
                                           ),
-                                          const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.muted),
-                                        ],
+                                        );
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(12.0),
+                                        child: Row(
+                                          children: [
+                                            SizedBox(
+                                              width: 50,
+                                              height: 50,
+                                              child: result.thumbnailUrl != null && result.thumbnailUrl!.isNotEmpty
+                                                  ? ClipRRect(
+                                                      borderRadius: BorderRadius.circular(AppRadius.dense),
+                                                      child: Image.network(
+                                                        result.thumbnailUrl!,
+                                                        width: 50,
+                                                        height: 50,
+                                                        fit: BoxFit.cover,
+                                                        errorBuilder: (context, error, stackTrace) {
+                                                          print('Error loading thumbnail: $error');
+                                                          print('Thumbnail URL was: ${result.thumbnailUrl}');
+                                                          return Container(
+                                                            decoration: BoxDecoration(
+                                                              color: AppColors.placeholder,
+                                                              borderRadius: BorderRadius.circular(AppRadius.dense),
+                                                            ),
+                                                            child: const Icon(
+                                                              Icons.picture_as_pdf,
+                                                              color: AppColors.brand,
+                                                              size: 30,
+                                                            ),
+                                                          );
+                                                        },
+                                                        loadingBuilder: (context, child, loadingProgress) {
+                                                          if (loadingProgress == null) {
+                                                            print('Thumbnail loaded successfully: ${result.thumbnailUrl}');
+                                                            return child;
+                                                          }
+                                                          return Container(
+                                                            decoration: BoxDecoration(
+                                                              color: AppColors.placeholder,
+                                                              borderRadius: BorderRadius.circular(AppRadius.dense),
+                                                            ),
+                                                            child: const Center(
+                                                              child: SizedBox(
+                                                                width: 20,
+                                                                height: 20,
+                                                                child: CircularProgressIndicator(strokeWidth: 2),
+                                                              ),
+                                                            ),
+                                                          );
+                                                        },
+                                                      ),
+                                                    )
+                                                  : Container(
+                                                      decoration: BoxDecoration(
+                                                        color: AppColors.placeholder,
+                                                        borderRadius: BorderRadius.circular(AppRadius.dense),
+                                                      ),
+                                                      child: const Icon(
+                                                        Icons.picture_as_pdf,
+                                                        color: AppColors.brand,
+                                                        size: 30,
+                                                      ),
+                                                    ),
+                                            ),
+                                            const SizedBox(width: 16),
+                                            Expanded(
+                                              child: Text(
+                                                result.filename,
+                                                style: const TextStyle(fontSize: 16),
+                                              ),
+                                            ),
+                                            const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.muted),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
-            ),
-          ],
+                                  );
+                                },
+                              ),
+              ),
+            ],
+          ),
         ),
       ),
     );
