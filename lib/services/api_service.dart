@@ -1,8 +1,13 @@
 // ignore_for_file: avoid_print
 
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+
+import '../models/daily_defect.dart';
+import 'lacquer_documents_service.dart' show errorMessage;
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -920,6 +925,50 @@ class ApiService {
       return Map<String, dynamic>.from(response.data);
     } on DioException catch (e) {
       throw Exception(_qcErrorMessage(e));
+    }
+  }
+
+  // Daily defect: the photos are already resized JPEG bytes
+  Future<void> createDailyDefect({
+    required Map<String, String> fields,
+    required List<Uint8List> photos,
+  }) async {
+    try {
+      final form = FormData.fromMap({
+        ...fields,
+        'photos': [
+          for (var i = 0; i < photos.length; i++) MultipartFile.fromBytes(photos[i], filename: 'photo_${i + 1}.jpg'),
+        ],
+      });
+      await _dio.post(
+        'qc/daily-defects',
+        data: form,
+        options: Options(
+          contentType: 'multipart/form-data',
+          receiveTimeout: const Duration(minutes: 5),
+        ),
+      );
+    } on DioException catch (e) {
+      throw Exception(errorMessage(e));
+    }
+  }
+
+  // Returns the .xlsx bytes. A range with no defects comes back as a 404 with the message to show.
+  Future<Uint8List> exportDailyDefects({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        'qc/daily-defects/export',
+        queryParameters: {'from': isoDefectDate(from), 'to': isoDefectDate(to)},
+        options: Options(
+          responseType: ResponseType.bytes,
+        ),
+      );
+      return Uint8List.fromList(response.data!);
+    } on DioException catch (e) {
+      throw Exception(errorMessage(e));
     }
   }
 }

@@ -47,5 +47,9 @@
 		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSCameraUsageDescription</key>
+		<string>Take photos of defects for the Daily defect report.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Choose defect photos for the Daily defect report.</string>
 	</dict>
 </plist>

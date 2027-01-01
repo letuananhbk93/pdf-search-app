@@ -7,10 +7,15 @@ import '../widgets/screen_background.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/daily_defect_dialog.dart';
+import '../widgets/daily_defect_export_dialog.dart';
 
 const _finalAccent = Color(0xFF1E6FD9);
 const _carcassAccent = Color(0xFFE67E22);
 const _columns = ['Nhóm', 'STT', 'Hạng mục', 'Tiêu chuẩn', 'Phương pháp', 'Ảnh'];
+
+// Items in the settings (gear) menu
+enum _QcAction { uploadImage, uploadWorkbook, dailyDefect, downloadDailyDefect }
 
 class QcStandardsScreen extends StatefulWidget {
   const QcStandardsScreen({super.key});
@@ -287,6 +292,39 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
 
   String _message(Object e) => e.toString().replaceAll('Exception: ', '');
 
+  void _onAction(_QcAction action) {
+    switch (action) {
+      case _QcAction.uploadImage:
+        _upload(endpoint: 'qc/upload-images', extensions: ['zip'], isWorkbook: false);
+      case _QcAction.uploadWorkbook:
+        _upload(endpoint: 'qc/upload-workbook', extensions: ['xlsx'], isWorkbook: true);
+      case _QcAction.dailyDefect:
+        showDailyDefectDialog(context).then((saved) {
+          if (saved != true || !mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Daily defect saved'), backgroundColor: Colors.green),
+          );
+        });
+      case _QcAction.downloadDailyDefect:
+        showDailyDefectExportDialog(context);
+    }
+  }
+
+  // Same look as the COLOR TABLES more-actions menu
+  PopupMenuItem<_QcAction> _menuItem(_QcAction value, IconData icon, String label, {bool enabled = true}) {
+    return PopupMenuItem<_QcAction>(
+      value: value,
+      enabled: enabled,
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.muted),
+          const SizedBox(width: 12),
+          Text(label),
+        ],
+      ),
+    );
+  }
+
   Color _accentFor(int tab) => tab == 0 ? _finalAccent : _carcassAccent;
 
   @override
@@ -295,25 +333,22 @@ class _QcStandardsScreenState extends State<QcStandardsScreen> {
       appBar: AppBar(
         title: const TlcAppBarTitle('QC STANDARDS'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.image_outlined),
-            tooltip: 'Upload images (.zip)',
-            onPressed: _uploading
-                ? null
-                : () => _upload(endpoint: 'qc/upload-images', extensions: ['zip'], isWorkbook: false),
-          ),
-          IconButton(
+          PopupMenuButton<_QcAction>(
             icon: _uploading
                 ? const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.upload_file),
-            tooltip: 'Upload QC workbook (.xlsx)',
-            onPressed: _uploading
-                ? null
-                : () => _upload(endpoint: 'qc/upload-workbook', extensions: ['xlsx'], isWorkbook: true),
+                : const Icon(Icons.settings_rounded),
+            tooltip: 'Settings',
+            onSelected: _onAction,
+            itemBuilder: (context) => [
+              _menuItem(_QcAction.uploadImage, Icons.image_outlined, 'Upload image', enabled: !_uploading),
+              _menuItem(_QcAction.uploadWorkbook, Icons.upload_file, 'Upload QC workbook', enabled: !_uploading),
+              _menuItem(_QcAction.dailyDefect, Icons.report_problem_outlined, 'Daily defect'),
+              _menuItem(_QcAction.downloadDailyDefect, Icons.download_rounded, 'Download Daily defect - Excel'),
+            ],
           ),
         ],
       ),
